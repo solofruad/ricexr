@@ -29,6 +29,8 @@ public class OptionsController : MonoBehaviour
     [SerializeField] private float inGameHeightOffset = -0.1f;
 
     private OptionsContext _context = OptionsContext.MainMenu;
+    private bool _inGameOverlayActive;
+    private TextMeshProUGUI _returnButtonLabel;
 
     // Pose local del panel junto al menú principal. En partida el panel se lleva frente
     // al jugador y al cerrarse vuelve aquí, para que el menú lo encuentre en su sitio.
@@ -36,15 +38,11 @@ public class OptionsController : MonoBehaviour
     private Quaternion _homeLocalRotation;
     private bool _homeSaved;
 
-    // El tutorial también bloquea el menú de diagnóstico durante sus actos guiados, así
-    // que al cerrar hay que devolverlo a como estaba y no darlo por habilitado.
-    private bool _diagnosisAvailableBeforeOpen = true;
-
     private void Awake()
     {
         ResolveReferences();
         ApplyCurrentSettings();
-        SetReturnButtonVisibility();
+        UpdateContextActionButton();
     }
 
     private void OnEnable()
@@ -71,6 +69,14 @@ public class OptionsController : MonoBehaviour
     /// <summary>Indica si el panel está visible.</summary>
     public bool IsOpen => gameObject.activeSelf;
 
+    /// <summary>Contexto desde el que se abrió el panel por última vez.</summary>
+    public OptionsContext CurrentContext => _context;
+
+    private void OnDestroy()
+    {
+        _inGameOverlayActive = false;
+    }
+
     /// <summary>
     /// Abre o cierra el panel cuando se está en el menú principal.
     /// </summary>
@@ -94,34 +100,51 @@ public class OptionsController : MonoBehaviour
     /// </summary>
     public void OpenInGame()
     {
+        if (gameObject.activeSelf && _context == OptionsContext.InGame) return;
+
         _context = OptionsContext.InGame;
         Open();
 
         // El panel se abre donde esté el jugador, no donde quedó el menú principal.
         PlaceInFrontOfPlayer();
 
-        // La partida sigue corriendo detrás del panel: no se congela nada. Solo se
-        // suspende lo que competiría con él — el menú de diagnóstico usa el mismo rayo
-        // y el mismo espacio — y la narración en curso, que hablaría sola.
-        DiseaseSelectionSystem diseaseSelection = DiseaseSelectionSystem.Instance;
-        _diagnosisAvailableBeforeOpen = diseaseSelection == null || diseaseSelection.PanelAvailable;
-        diseaseSelection?.SetPanelAvailability(false);
-
-        narrationReproductor?.Stop();
+        _inGameOverlayActive = true;
+        GameEventBus.PublishInGameOptionsToggled(true);
     }
 
-    /// <summary>Cierra el panel sin modificar el estado de la partida.</summary>
+    /// <summary>Cierra el panel y reanuda la partida si estaba abierta en juego.</summary>
     public void Close()
     {
-        if (!gameObject.activeSelf) return;
+        CloseInternal(resumeGameplay: true);
+    }
 
-        if (_context == OptionsContext.InGame)
+    private void CloseInternal(bool resumeGameplay)
+    {
+        if (!gameObject.activeSelf)
+        {
+            if (_inGameOverlayActive)
+            {
+                _inGameOverlayActive = false;
+                if (resumeGameplay)
+                    GameEventBus.PublishInGameOptionsToggled(false);
+            }
+            return;
+        }
+
+        bool wasInGame = _context == OptionsContext.InGame;
+        bool notifyResume = _inGameOverlayActive && resumeGameplay;
+        _inGameOverlayActive = false;
+
+        if (wasInGame)
         {
             RestoreHomePose();
-            DiseaseSelectionSystem.Instance?.SetPanelAvailability(_diagnosisAvailableBeforeOpen);
+            _context = OptionsContext.MainMenu;
         }
 
         gameObject.SetActive(false);
+
+        if (notifyResume)
+            GameEventBus.PublishInGameOptionsToggled(false);
     }
 
     /// <summary>
@@ -170,7 +193,7 @@ public class OptionsController : MonoBehaviour
     private void Open()
     {
         ResolveReferences();
-        SetReturnButtonVisibility();
+        UpdateContextActionButton();
         gameObject.SetActive(true);
         ApplyCurrentSettings();
     }
@@ -206,6 +229,9 @@ public class OptionsController : MonoBehaviour
                 }
             }
         }
+
+        if (_returnButtonLabel == null && returnToMainMenuButton != null)
+            _returnButtonLabel = returnToMainMenuButton.GetComponentInChildren<TextMeshProUGUI>(true);
 
         if (voiceVelocitySlider == null)
             voiceVelocitySlider = GetComponentInChildren<Slider>(true);
@@ -255,10 +281,20 @@ public class OptionsController : MonoBehaviour
         narrationReproductor?.SetVoicePitch(GameOptions.VoicePitch);
     }
 
-    private void SetReturnButtonVisibility()
+    private void UpdateContextActionButton()
     {
         if (returnToMainMenuButton != null)
-            returnToMainMenuButton.gameObject.SetActive(_context == OptionsContext.InGame);
+        {
+            returnToMainMenuButton.gameObject.SetActive(true);
+            returnToMainMenuButton.interactable = true;
+        }
+
+        if (_returnButtonLabel != null)
+        {
+            _returnButtonLabel.text = _context == OptionsContext.InGame
+                ? "Regresar al menú"
+                : "Salir de la app";
+        }
     }
 
     private void OnSkipIntroChanged(bool skipIntro)
@@ -292,16 +328,30 @@ public class OptionsController : MonoBehaviour
 
     private void OnReturnToMainMenuClicked()
     {
-        if (_context != OptionsContext.InGame)
+        if (_context == OptionsContext.MainMenu)
         {
-            Close();
+            ExitApplication();
             return;
         }
 
-        // Este evento sí reinicia el flujo de juego. Por eso el botón solo se muestra
-        // cuando el panel se abrió con el contexto InGame.
+        // Se cierra sin reanudar la partida para evitar que los paneles o el diagnóstico
+        // se reactiven un frame antes de abortar la sesión.
+        CloseInternal(resumeGameplay: false);
         GameEventBus.PublishReturnToMenuRequested();
-        Close();
         mainMenuController?.ShowMainMenu();
+    }
+
+    private void ExitApplication()
+    {
+        if (returnToMainMenuButton != null)
+            returnToMainMenuButton.interactable = false;
+
+        Debug.Log("[Options] Cerrando la aplicación.");
+        Close();
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
     }
 }

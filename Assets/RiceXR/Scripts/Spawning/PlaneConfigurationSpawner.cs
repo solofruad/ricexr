@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DG.Tweening;
 using Meta.XR.Util;
 using UnityEngine;
 using UnityEngine.Events;
@@ -72,6 +73,32 @@ namespace Meta.XR.MRUtilityKit
         public void SpawnForRoom(MRUKRoom room)
         {
             SpawnPrefabs(room);
+        }
+
+        /// <summary>
+        /// Detiene animaciones y destruye todos los planos generados por este spawner.
+        /// </summary>
+        public void ClearSpawnedPlanes()
+        {
+            foreach (GameObject go in AnchorPrefabSpawnerObjects.Values)
+            {
+                if (go != null)
+                    go.transform.DOKill();
+            }
+
+            ClearPrefabs();
+        }
+
+        /// <summary>
+        /// Muestra u oculta temporalmente los planos generados sin destruirlos.
+        /// </summary>
+        public void SetSpawnedPlanesActive(bool active)
+        {
+            foreach (GameObject go in AnchorPrefabSpawnerObjects.Values)
+            {
+                if (go != null)
+                    go.SetActive(active);
+            }
         }
     }
 }

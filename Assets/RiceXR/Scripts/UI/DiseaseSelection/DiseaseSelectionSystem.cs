@@ -39,6 +39,8 @@ public class DiseaseSelectionSystem : MonoBehaviour
     private bool _feedbackInProgress;
     private bool _feedbackSuspended;
     private bool _feedbackWasCorrect;
+    private bool _suspendedByOptions;
+    private bool _feedbackPausedByOptions;
     private bool _warnedCorrectFeedback;
     private bool _warnedIncorrectFeedback;
 
@@ -76,6 +78,8 @@ public class DiseaseSelectionSystem : MonoBehaviour
     {
         GameEventBus.OnLevelStarted += HandleLevelStarted;
         GameEventBus.OnReturningToMenu += HandleReturningToMenu;
+        GameEventBus.OnReturnToMenuRequested += HandleReturnToMenuRequested;
+        GameEventBus.OnInGameOptionsToggled += HandleInGameOptionsToggled;
 
         if (view == null) return;
         view.DiseaseChosen += ChooseDisease;
@@ -105,6 +109,8 @@ public class DiseaseSelectionSystem : MonoBehaviour
     {
         GameEventBus.OnLevelStarted -= HandleLevelStarted;
         GameEventBus.OnReturningToMenu -= HandleReturningToMenu;
+        GameEventBus.OnReturnToMenuRequested -= HandleReturnToMenuRequested;
+        GameEventBus.OnInGameOptionsToggled -= HandleInGameOptionsToggled;
 
         if (view != null)
         {
@@ -120,7 +126,7 @@ public class DiseaseSelectionSystem : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!_ready) return;
+        if (!_ready || _suspendedByOptions) return;
 
         var listener = GrabbableLeafListener.Instance;
         Leaf selected = listener != null ? listener.ActualLeafGrabbed : null;
@@ -168,7 +174,7 @@ public class DiseaseSelectionSystem : MonoBehaviour
 
     public void ShowAnimated()
     {
-        if (diseaseSelectionPanel == null || _feedbackInProgress || _feedbackSuspended) return;
+        if (diseaseSelectionPanel == null || _feedbackInProgress || _feedbackSuspended || _suspendedByOptions) return;
 
         Transform panel = diseaseSelectionPanel.transform;
         panel.DOKill();
@@ -184,7 +190,7 @@ public class DiseaseSelectionSystem : MonoBehaviour
 
     public void Show()
     {
-        if (diseaseSelectionPanel == null || _feedbackInProgress || _feedbackSuspended) return;
+        if (diseaseSelectionPanel == null || _feedbackInProgress || _feedbackSuspended || _suspendedByOptions) return;
 
         diseaseSelectionPanel.transform.DOKill();
         diseaseSelectionPanel.transform.localScale = _originalScale;
@@ -223,7 +229,7 @@ public class DiseaseSelectionSystem : MonoBehaviour
 
     private void ChooseDisease(DiseaseDefinition disease)
     {
-        if (_submitting || !_panelAvailable || !catalog.Contains(disease)) return;
+        if (_suspendedByOptions || _submitting || !_panelAvailable || !catalog.Contains(disease)) return;
 
         _disease = disease;
         _severity = -1;
@@ -232,7 +238,7 @@ public class DiseaseSelectionSystem : MonoBehaviour
 
     private void ChooseSeverity(int severity)
     {
-        if (_submitting || !_panelAvailable || _disease == null || !_disease.AllowsSeverity(severity)) return;
+        if (_suspendedByOptions || _submitting || !_panelAvailable || _disease == null || !_disease.AllowsSeverity(severity)) return;
 
         _severity = severity;
         view.ShowSeverities(_disease, severity);
@@ -240,7 +246,7 @@ public class DiseaseSelectionSystem : MonoBehaviour
 
     private void HandleBackRequested()
     {
-        if (_submitting || !_panelAvailable) return;
+        if (_suspendedByOptions || _submitting || !_panelAvailable) return;
         ResetSelectionState();
     }
 
@@ -260,7 +266,7 @@ public class DiseaseSelectionSystem : MonoBehaviour
 
     public void OnSubmit()
     {
-        if (!_ready || !_panelAvailable || _submitting) return;
+        if (!_ready || _suspendedByOptions || !_panelAvailable || _submitting) return;
 
         Leaf leaf = GrabbableLeafListener.Instance?.ActualLeafGrabbed;
         if (leaf == null || leaf != _leaf || _disease == null || !_disease.AllowsSeverity(_severity)) return;
@@ -347,6 +353,8 @@ public class DiseaseSelectionSystem : MonoBehaviour
     private IEnumerator FeedbackRoutine(VisualElement root, bool correct)
     {
         yield return null;
+        while (_suspendedByOptions)
+            yield return null;
         if (!_feedbackInProgress) yield break;
 
         float opacity = 0f;
@@ -366,7 +374,17 @@ public class DiseaseSelectionSystem : MonoBehaviour
             .SetEase(Ease.OutCubic)
             .SetLink(gameObject, LinkBehaviour.KillOnDisable);
 
-        yield return new WaitForSeconds(feedbackDuration);
+        float elapsed = 0f;
+        while (elapsed < feedbackDuration)
+        {
+            if (!_feedbackInProgress) yield break;
+            if (!_suspendedByOptions)
+                elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        while (_suspendedByOptions)
+            yield return null;
         if (!_feedbackInProgress) yield break;
 
         _feedbackTween?.Kill();
@@ -384,8 +402,11 @@ public class DiseaseSelectionSystem : MonoBehaviour
             .SetLink(gameObject, LinkBehaviour.KillOnDisable);
         _feedbackTween = fadeOut;
 
-        while (fadeOut.IsActive() && !fadeOut.IsComplete())
+        while (_suspendedByOptions || (fadeOut.IsActive() && !fadeOut.IsComplete()))
+        {
+            if (!_feedbackInProgress) yield break;
             yield return null;
+        }
 
         root.style.display = DisplayStyle.None;
         _feedbackTween = null;
@@ -530,16 +551,57 @@ public class DiseaseSelectionSystem : MonoBehaviour
 
     private void HandleReturningToMenu()
     {
+        HandleReturnToMenuRequested();
+    }
+
+    private void HandleReturnToMenuRequested()
+    {
+        _suspendedByOptions = false;
+        _feedbackPausedByOptions = false;
         CancelFeedback();
         _leaf = null;
+        _correctSelectionsThisLevel = 0;
+        _identifiedLeavesThisLevel.Clear();
+        _panelAvailable = true;
         ResetSelectionState();
         Hide();
+    }
+
+    private void HandleInGameOptionsToggled(bool isOpen)
+    {
+        _suspendedByOptions = isOpen;
+
+        if (isOpen)
+        {
+            Hide();
+            if (_feedbackInProgress)
+            {
+                _feedbackPausedByOptions = true;
+                _feedbackTween?.Pause();
+                VisualElement root = ResolveFeedbackRoot(_feedbackWasCorrect, false);
+                if (root != null)
+                    root.style.display = DisplayStyle.None;
+            }
+            return;
+        }
+
+        if (_feedbackPausedByOptions)
+        {
+            _feedbackPausedByOptions = false;
+            if (_feedbackInProgress)
+            {
+                VisualElement root = ResolveFeedbackRoot(_feedbackWasCorrect, false);
+                if (root != null)
+                    root.style.display = DisplayStyle.Flex;
+                _feedbackTween?.Play();
+            }
+        }
     }
 
 #if UNITY_EDITOR
     private void Update()
     {
-        if (!_ready || !_panelAvailable || _submitting || Keyboard.current?.cKey.wasPressedThisFrame != true)
+        if (!_ready || _suspendedByOptions || !_panelAvailable || _submitting || Keyboard.current?.cKey.wasPressedThisFrame != true)
             return;
 
         Leaf leaf = GrabbableLeafListener.Instance?.ActualLeafGrabbed;

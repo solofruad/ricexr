@@ -46,13 +46,38 @@ public class GrabbableLeafListener : MonoBehaviour
     private Transform _activeSelectionAnchor = null;
 
     [HideInInspector]
-    public Leaf ActualLeafGrabbed => _actualLeafGrabbed;
+    public Leaf ActualLeafGrabbed => _actualLeafGrabbed != null ? _actualLeafGrabbed : null;
 
     [HideInInspector]
     public SelectionHand ActiveSelectionHand => _activeSelectionHand;
 
     [HideInInspector]
-    public Transform ActiveSelectionAnchor => _activeSelectionAnchor;
+    public Transform ActiveSelectionAnchor => _activeSelectionAnchor != null ? _activeSelectionAnchor : null;
+
+    private void OnEnable()
+    {
+        GameEventBus.OnReturnToMenuRequested += HandleReturnToMenuRequested;
+    }
+
+    private void OnDisable()
+    {
+        GameEventBus.OnReturnToMenuRequested -= HandleReturnToMenuRequested;
+    }
+
+    /// <summary>
+    /// Limpia la selección activa sin emitir eventos de suelta, útil al reiniciar o destruir el nivel.
+    /// </summary>
+    public void ClearAllSelection()
+    {
+        _actualLeafGrabbed = null;
+        _activeSelectionHand = SelectionHand.Unknown;
+        _activeSelectionAnchor = null;
+    }
+
+    private void HandleReturnToMenuRequested()
+    {
+        ClearAllSelection();
+    }
 
     public void SetActiveSelection(Leaf leaf, SelectionHand hand, Transform anchor)
     {

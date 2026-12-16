@@ -127,6 +127,17 @@ public class DiseaseIntroStepPanel : PlayerFacingMessagePanel
         _revealTweens.Clear();
     }
 
+    public override void SetSuspended(bool suspended)
+    {
+        base.SetSuspended(suspended);
+
+        for (int i = 0; i < _revealTweens.Count; i++)
+        {
+            if (suspended) _revealTweens[i]?.Pause();
+            else _revealTweens[i]?.Play();
+        }
+    }
+
     // ─── Colocacion ───────────────────────────────────────────────────────────
 
     /// <summary>

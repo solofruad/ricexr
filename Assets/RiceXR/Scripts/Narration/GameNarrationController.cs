@@ -59,6 +59,7 @@ public class GameNarrationController : MonoBehaviour
     private int _correctDiagnosesThisLevel;
     private bool _sessionActive;
     private bool _tutorialGuidedCompleted;
+    private bool _inGameOptionsOpen;
 
     private void Awake()
     {
@@ -107,6 +108,7 @@ public class GameNarrationController : MonoBehaviour
 
     private void OnDisable()
     {
+        StopSelectPlaneRoutine();
         UnsubscribeEvents();
     }
 
@@ -141,6 +143,8 @@ public class GameNarrationController : MonoBehaviour
 
         GameEventBus.OnSaveCompleted += HandleSaveCompleted;
         GameEventBus.OnReturningToMenu += HandleReturningToMenu;
+        GameEventBus.OnReturnToMenuRequested += HandleReturnToMenuRequested;
+        GameEventBus.OnInGameOptionsToggled += HandleInGameOptionsToggled;
 
         BindTutorialActEvents();
     }
@@ -165,6 +169,8 @@ public class GameNarrationController : MonoBehaviour
 
         GameEventBus.OnSaveCompleted -= HandleSaveCompleted;
         GameEventBus.OnReturningToMenu -= HandleReturningToMenu;
+        GameEventBus.OnReturnToMenuRequested -= HandleReturnToMenuRequested;
+        GameEventBus.OnInGameOptionsToggled -= HandleInGameOptionsToggled;
 
         UnbindTutorialActEvents();
     }
@@ -207,6 +213,8 @@ public class GameNarrationController : MonoBehaviour
         if (_boundTutorialPanelController == null)
             Debug.LogWarning("[Narration] TutorialPanelController no enlazado. La narracion de actos del tutorial no se ejecutara.");
 
+        _inGameOptionsOpen = false;
+        narrationReproductor?.SetPaused(false);
         ResetSessionState();
         _sessionActive = true;
         // La frase de selección de plano ya no se dice aquí: con la introducción de por
@@ -232,7 +240,16 @@ public class GameNarrationController : MonoBehaviour
     private IEnumerator SpeakSelectPlaneNextFrame()
     {
         yield return null;
+        while (_inGameOptionsOpen)
+            yield return null;
+
         _selectPlaneRoutine = null;
+        if (!_sessionActive) yield break;
+
+        GameFlowController flow = GameFlowController.Instance;
+        if (flow != null && flow.CurrentState != FlowState.WaitingForPlaneSelection)
+            yield break;
+
         SpeakLine(GameNarrationLineIds.StartSelectPlane, true);
     }
 
@@ -464,6 +481,22 @@ public class GameNarrationController : MonoBehaviour
         _sessionActive = false;
     }
 
+    private void HandleInGameOptionsToggled(bool isOpen)
+    {
+        _inGameOptionsOpen = isOpen;
+        narrationReproductor?.SetPaused(isOpen);
+    }
+
+    private void HandleReturnToMenuRequested()
+    {
+        bool abortingActiveSession = _sessionActive;
+        _inGameOptionsOpen = false;
+        _sessionActive = false;
+        StopSelectPlaneRoutine();
+        narrationReproductor?.SetPaused(false);
+        ResetSessionState(stopAudio: abortingActiveSession);
+    }
+
     // ═══════════════════════════════════════════════════════════════════════
     // Core Reproducción utilizando NarrationReproductor
     // ═══════════════════════════════════════════════════════════════════════
@@ -485,6 +518,7 @@ public class GameNarrationController : MonoBehaviour
 
     private bool SpeakLine(string lineId, bool interruptCurrent)
     {
+        if (_inGameOptionsOpen) return false;
         if (narrationReproductor == null) return false;
         if (!narrationReproductor.VoicesEnabled) return false;
         if (!TryResolveLine(lineId, out NarrationLineEntry line)) return false;
@@ -503,6 +537,7 @@ public class GameNarrationController : MonoBehaviour
 
     private bool SpeakLineQueued(string lineId)
     {
+        if (_inGameOptionsOpen) return false;
         if (narrationReproductor == null) return false;
         if (!narrationReproductor.VoicesEnabled) return false;
         if (!TryResolveLine(lineId, out NarrationLineEntry line)) return false;
@@ -518,6 +553,7 @@ public class GameNarrationController : MonoBehaviour
 
     private void SpeakSequence(bool interruptCurrent, params string[] lineIds)
     {
+        if (_inGameOptionsOpen) return;
         if (narrationReproductor == null) return;
         if (!narrationReproductor.VoicesEnabled) return;
         if (lineIds == null || lineIds.Length == 0) return;
@@ -663,15 +699,24 @@ public class GameNarrationController : MonoBehaviour
             _spokenPerLevel.Add(levelIndex, new HashSet<string>());
     }
 
-    private void ResetSessionState()
+    private void ResetSessionState(bool stopAudio = true)
     {
+        StopSelectPlaneRoutine();
         _spokenSession.Clear();
         _spokenPerLevel.Clear();
         _lastPlayedAt.Clear();
         _errorGuidedLevels.Clear();
         _currentLevelIndex = -1;
         _tutorialGuidedCompleted = false;
-        StopNarration();
+        if (stopAudio)
+            StopNarration();
+    }
+
+    private void StopSelectPlaneRoutine()
+    {
+        if (_selectPlaneRoutine == null) return;
+        StopCoroutine(_selectPlaneRoutine);
+        _selectPlaneRoutine = null;
     }
 
     private void StopNarration()

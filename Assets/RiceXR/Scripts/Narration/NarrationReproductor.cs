@@ -12,11 +12,15 @@ public class NarrationReproductor : MonoBehaviour
     [Tooltip("Fuente de audio donde sonarán los clips")]
     [SerializeField] private AudioSource audioSource;
 
-    private Queue<AudioClip> _audioQueue = new Queue<AudioClip>();
+    private readonly Queue<AudioClip> _audioQueue = new Queue<AudioClip>();
     private Coroutine _playCoroutine;
+    private bool _isPaused;
 
     /// <summary>Indica si las voces están habilitadas.</summary>
     public bool VoicesEnabled { get; private set; } = true;
+
+    /// <summary>Indica si la reproducción está pausada temporalmente.</summary>
+    public bool IsPaused => _isPaused;
 
     /// <summary>Velocidad actual aplicada al AudioSource.</summary>
     public float VoicePitch { get; private set; } = 1f;
@@ -46,6 +50,27 @@ public class NarrationReproductor : MonoBehaviour
         ApplyAudioSettings();
     }
 
+    /// <summary>
+    /// Pausa o reanuda la narración actual y mantiene en espera la cola de clips.
+    /// </summary>
+    public void SetPaused(bool paused)
+    {
+        if (_isPaused == paused) return;
+        _isPaused = paused;
+
+        if (audioSource == null) return;
+
+        if (paused)
+        {
+            if (audioSource.isPlaying)
+                audioSource.Pause();
+        }
+        else if (VoicesEnabled && audioSource.clip != null)
+        {
+            audioSource.UnPause();
+        }
+    }
+
     public void Stop()
     {
         if (_playCoroutine != null)
@@ -53,12 +78,14 @@ public class NarrationReproductor : MonoBehaviour
             StopCoroutine(_playCoroutine);
             _playCoroutine = null;
         }
-        
+
         _audioQueue.Clear();
-        
-        if (audioSource != null && audioSource.isPlaying)
+
+        if (audioSource != null)
         {
+            // Se detiene sin comprobar isPlaying porque un AudioSource pausado reporta false.
             audioSource.Stop();
+            audioSource.clip = null;
         }
     }
 
@@ -67,6 +94,7 @@ public class NarrationReproductor : MonoBehaviour
     /// </summary>
     public void Speak(AudioClip clip)
     {
+        if (!VoicesEnabled) return;
         Stop();
         EnqueueClip(clip, true);
     }
@@ -76,6 +104,7 @@ public class NarrationReproductor : MonoBehaviour
     /// </summary>
     public void SpeakQueued(AudioClip clip)
     {
+        if (!VoicesEnabled) return;
         EnqueueClip(clip, false);
     }
 
@@ -112,15 +141,27 @@ public class NarrationReproductor : MonoBehaviour
 
         while (_audioQueue.Count > 0)
         {
+            while (_isPaused)
+                yield return null;
+
+            if (!VoicesEnabled)
+            {
+                _audioQueue.Clear();
+                _playCoroutine = null;
+                yield break;
+            }
+
             AudioClip nextClip = _audioQueue.Dequeue();
             audioSource.clip = nextClip;
             audioSource.Play();
-            
-            // El pitch cambia la duración real del clip, por eso la espera también se ajusta.
-            float playbackSpeed = Mathf.Max(0.01f, Mathf.Abs(audioSource.pitch));
-            yield return new WaitForSeconds(nextClip.length / playbackSpeed);
+
+            while (_isPaused || (audioSource != null && audioSource.isPlaying))
+                yield return null;
         }
-        
+
+        if (audioSource != null && !audioSource.isPlaying)
+            audioSource.clip = null;
+
         _playCoroutine = null;
     }
 

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UIElements;
+using PokeInteractable = Oculus.Interaction.PokeInteractable;
 
 /// <summary>
 /// PRESENTACION DE LA ENFERMEDAD, EN TRES PANELES
@@ -92,6 +93,7 @@ public class DiseaseIntroController : MonoBehaviour
     public bool IsRunning => _sequenceRunning;
 
     private VisualElement _continueButtonRoot;
+    private PokeInteractable _continuePokeInteractable;
     private Tween _buttonFadeTween;
     private Coroutine _sequenceRoutine;
 
@@ -99,6 +101,9 @@ public class DiseaseIntroController : MonoBehaviour
     private bool _completionTriggered;
     private bool _waitingForPlayer;
     private bool _continueClicked;
+    private bool _paused;
+    private bool _continueButtonVisible;
+    private DiseaseIntroStepPanel _activePanel;
     private Action _onCompleted;
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -109,6 +114,18 @@ public class DiseaseIntroController : MonoBehaviour
     {
         CacheContinueButton();
         HideAll();
+    }
+
+    private void OnEnable()
+    {
+        GameEventBus.OnInGameOptionsToggled += HandleInGameOptionsToggled;
+        GameEventBus.OnReturnToMenuRequested += HandleReturnToMenuRequested;
+    }
+
+    private void OnDisable()
+    {
+        GameEventBus.OnInGameOptionsToggled -= HandleInGameOptionsToggled;
+        GameEventBus.OnReturnToMenuRequested -= HandleReturnToMenuRequested;
     }
 
     private void OnDestroy()
@@ -161,7 +178,7 @@ public class DiseaseIntroController : MonoBehaviour
     /// </summary>
     public void HandleContinueClicked()
     {
-        if (!_sequenceRunning || !_waitingForPlayer) return;
+        if (_paused || !_sequenceRunning || !_waitingForPlayer) return;
         _continueClicked = true;
         GameEventBus.PublishDiseaseIntroContinued();
     }
@@ -180,13 +197,45 @@ public class DiseaseIntroController : MonoBehaviour
 
         _buttonFadeTween?.Kill();
 
+        _paused = false;
+        _activePanel = null;
+        _continueButtonVisible = false;
         _sequenceRunning = false;
         _completionTriggered = false;
         _waitingForPlayer = false;
         _continueClicked = false;
         _onCompleted = null;
 
+        SetContinuePokeInteractable(false);
         HideAll();
+    }
+
+    private void HandleReturnToMenuRequested()
+    {
+        ResetState();
+    }
+
+    private void HandleInGameOptionsToggled(bool isOpen)
+    {
+        _paused = isOpen;
+        _activePanel?.SetSuspended(isOpen);
+
+        if (isOpen)
+        {
+            _buttonFadeTween?.Pause();
+            if (_continueButtonVisible && _continueButtonRoot != null)
+                _continueButtonRoot.style.display = DisplayStyle.None;
+            SetContinuePokeInteractable(false);
+            return;
+        }
+
+        if (_sequenceRunning && _continueButtonVisible && _continueButtonRoot != null)
+        {
+            _continueButtonRoot.style.display = DisplayStyle.Flex;
+            SetContinuePokeInteractable(true);
+        }
+
+        _buttonFadeTween?.Play();
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -195,27 +244,42 @@ public class DiseaseIntroController : MonoBehaviour
 
     private IEnumerator RunSequence(List<Step> steps, Vector3 anchor)
     {
-        if (startDelay > 0f) yield return new WaitForSeconds(startDelay);
+        if (startDelay > 0f) yield return WaitWhileUnpaused(startDelay);
 
         for (int i = 0; i < steps.Count; i++)
         {
+            while (_paused)
+                yield return null;
+
             Step step = steps[i];
 
+            _activePanel = step.panel;
             step.panel.SetAnchor(anchor);
             step.panel.ShowStep(step.view);
+            if (_paused)
+                step.panel.SetSuspended(true);
 
             // UI Toolkit necesita un frame para resolver el layout tras volver
             // visible un panel; hasta entonces la entrada animaria sobre nada.
             yield return null;
+            while (_paused)
+                yield return null;
 
             GameEventBus.PublishDiseaseIntroPanelShown(step.narrationLineId);
 
             yield return step.panel.PlayReveal();
+            while (_paused)
+                yield return null;
+
             yield return WaitForContinue();
 
             step.panel.Hide();
-            yield return new WaitForSeconds(panelFadeOutDuration);
+            yield return WaitWhileUnpaused(panelFadeOutDuration);
+            _activePanel = null;
         }
+
+        while (_paused)
+            yield return null;
 
         CompleteSequence();
     }
@@ -230,20 +294,34 @@ public class DiseaseIntroController : MonoBehaviour
         if (_continueButtonRoot == null)
         {
             Debug.LogWarning("[DiseaseIntro] No hay boton de continuar configurado. El panel avanza solo.");
-            yield return new WaitForSeconds(2f);
+            yield return WaitWhileUnpaused(2f);
             yield break;
         }
 
         _waitingForPlayer = true;
         _continueClicked = false;
+        _continueButtonVisible = true;
 
         SetVisible(_continueButtonRoot, continueButtonDocument);
+        if (_paused)
+            _continueButtonRoot.style.display = DisplayStyle.None;
+
         yield return null;
+        while (_paused)
+            yield return null;
+
+        SetContinuePokeInteractable(true);
         yield return FadeButton(0f, 1f, buttonFadeInDuration, Ease.OutCubic);
 
         float waited = 0f;
         while (!_continueClicked)
         {
+            if (_paused)
+            {
+                yield return null;
+                continue;
+            }
+
             if (continueTimeout > 0f && waited >= continueTimeout)
             {
                 Debug.LogWarning("[DiseaseIntro] Se agoto la espera del boton de continuar. Se avanza igual.");
@@ -255,6 +333,8 @@ public class DiseaseIntroController : MonoBehaviour
         }
 
         _waitingForPlayer = false;
+        _continueButtonVisible = false;
+        SetContinuePokeInteractable(false);
 
         yield return FadeButton(_continueButtonRoot.resolvedStyle.opacity, 0f, buttonFadeOutDuration, Ease.InQuad);
         SetHidden(_continueButtonRoot);
@@ -267,6 +347,9 @@ public class DiseaseIntroController : MonoBehaviour
         _completionTriggered = true;
         _sequenceRunning = false;
         _sequenceRoutine = null;
+        _activePanel = null;
+        _continueButtonVisible = false;
+        SetContinuePokeInteractable(false);
 
         HideAll();
         // El callback se limpia ANTES de llamarlo: si desde dentro se arranca
@@ -418,6 +501,16 @@ public class DiseaseIntroController : MonoBehaviour
 
     private void CacheContinueButton()
     {
+        if (_continuePokeInteractable == null)
+        {
+            _continuePokeInteractable = continueButtonRoot != null
+                ? continueButtonRoot.GetComponentInChildren<PokeInteractable>(true)
+                    ?? continueButtonRoot.GetComponentInParent<PokeInteractable>(true)
+                : continueButtonDocument != null
+                    ? continueButtonDocument.GetComponentInParent<PokeInteractable>(true)
+                    : null;
+        }
+
         if (_continueButtonRoot != null || continueButtonDocument == null) return;
 
         // El rootVisualElement solo existe si el GameObject esta activo, por eso
@@ -430,6 +523,23 @@ public class DiseaseIntroController : MonoBehaviour
 
         if (_continueButtonRoot == null)
             Debug.LogWarning($"[DiseaseIntro] No se encontro el boton '{continueButtonElementName}' en su UIDocument.");
+    }
+
+    private void SetContinuePokeInteractable(bool enabled)
+    {
+        if (_continuePokeInteractable != null)
+            _continuePokeInteractable.enabled = enabled;
+    }
+
+    private IEnumerator WaitWhileUnpaused(float duration)
+    {
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            if (!_paused)
+                elapsed += Time.deltaTime;
+            yield return null;
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -488,7 +598,7 @@ public class DiseaseIntroController : MonoBehaviour
             .SetLink(gameObject, LinkBehaviour.KillOnDisable);
 
         Tween tween = _buttonFadeTween;
-        while (tween.IsActive() && !tween.IsComplete())
+        while (_paused || (tween.IsActive() && !tween.IsComplete()))
             yield return null;
     }
 }

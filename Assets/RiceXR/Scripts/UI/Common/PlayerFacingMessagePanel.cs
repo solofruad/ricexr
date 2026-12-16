@@ -91,6 +91,7 @@ public class PlayerFacingMessagePanel : MonoBehaviour
     private Coroutine _hideRoutine;
     private float _currentOpacity;
     private bool _visible;
+    private bool _suspended;
     private bool _warned;
 
     // ─── Lifecycle ────────────────────────────────────────────────────────────
@@ -128,12 +129,33 @@ public class PlayerFacingMessagePanel : MonoBehaviour
         }
 
         _visible = true;
-        _root.style.display = DisplayStyle.Flex;
+        _root.style.display = _suspended ? DisplayStyle.None : DisplayStyle.Flex;
         _root.style.opacity = 0f;
         _currentOpacity = 0f;
 
         if (_showRoutine != null) StopCoroutine(_showRoutine);
         _showRoutine = StartCoroutine(FadeInRoutine());
+    }
+
+    /// <summary>
+    /// Suspende temporalmente el panel (lo oculta y pausa sus animaciones) sin alterar su estado lógico.
+    /// </summary>
+    public virtual void SetSuspended(bool suspended)
+    {
+        _suspended = suspended;
+
+        if (suspended)
+        {
+            _fadeTween?.Pause();
+            if (_visible && _root != null)
+                _root.style.display = DisplayStyle.None;
+            return;
+        }
+
+        if (_visible && _root != null)
+            _root.style.display = DisplayStyle.Flex;
+
+        _fadeTween?.Play();
     }
 
     /// <summary>
@@ -180,6 +202,7 @@ public class PlayerFacingMessagePanel : MonoBehaviour
 
         _fadeTween?.Kill();
         _visible = false;
+        _suspended = false;
         _currentOpacity = 0f;
 
         if (!EnsureElements()) return;
@@ -305,6 +328,8 @@ public class PlayerFacingMessagePanel : MonoBehaviour
         // UI Toolkit necesita un frame para resolver el layout tras volver visible
         // un panel, asi que se espera antes de animar.
         yield return null;
+        while (_suspended)
+            yield return null;
 
         _fadeTween?.Kill();
         _currentOpacity = 0f;
@@ -332,7 +357,7 @@ public class PlayerFacingMessagePanel : MonoBehaviour
 
         // Un Kill no dispara OnComplete: se consulta el estado del tween, mismo
         // patron que WaitForTween en SessionIntroController.
-        while (tween.IsActive() && !tween.IsComplete())
+        while (_suspended || (tween.IsActive() && !tween.IsComplete()))
             yield return null;
 
         // Si durante el fade out se llamo a Show, el panel ya no debe ocultarse.
@@ -349,6 +374,7 @@ public class PlayerFacingMessagePanel : MonoBehaviour
         _fadeTween?.Kill();
         _showRoutine = null;
         _hideRoutine = null;
+        _suspended = false;
     }
 
     protected virtual void OnDestroy()

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UIElements;
+using PokeInteractable = Oculus.Interaction.PokeInteractable;
 
 // ─── Tipos de miniguía disponibles ───────────────────────────────────────────
 
@@ -135,18 +136,19 @@ public class LevelIntroController : MonoBehaviour
     private VisualElement _miniGuideTutorialRoot;
     private VisualElement _miniGuideNextLevelRoot;
     private VisualElement _miniGuideFinalLevelRoot;
+    private PokeInteractable _continuePokeInteractable;
 
     // ── Tweens ────────────────────────────────────────────────────────────────
 
     private Tween _introFadeTween;
-    private Tween _introAutoAdvanceTween;
     private Tween _continueButtonFadeTween;
     private Tween _miniGuideFadeTween;
-    private Tween _miniGuideHoldTween;
 
     private Coroutine _introFadeDelayRoutine;
     private Coroutine _continueButtonFadeDelayRoutine;
     private Coroutine _miniGuideFadeDelayRoutine;
+    private Coroutine _miniGuideHoldRoutine;
+    private Coroutine _introAutoAdvanceRoutine;
 
     // ── Estado interno de nivel ───────────────────────────────────────────────
 
@@ -161,6 +163,10 @@ public class LevelIntroController : MonoBehaviour
     private bool   _sequenceRunning;
     private bool   _introAdvanced;
     private bool   _completionTriggered;
+    private bool   _paused;
+    private VisualElement _activeMiniGuideRoot;
+    private bool   _introPanelActive;
+    private bool   _continueButtonActive;
     private Action _onSequenceCompleted;
 
     // ── Contexto de nivel actual ──────────────────────────────────────────────
@@ -177,6 +183,18 @@ public class LevelIntroController : MonoBehaviour
         ResolveDocuments();
         CacheElements();
         ResetState();
+    }
+
+    private void OnEnable()
+    {
+        GameEventBus.OnInGameOptionsToggled += HandleInGameOptionsToggled;
+        GameEventBus.OnReturnToMenuRequested += HandleReturnToMenuRequested;
+    }
+
+    private void OnDisable()
+    {
+        GameEventBus.OnInGameOptionsToggled -= HandleInGameOptionsToggled;
+        GameEventBus.OnReturnToMenuRequested -= HandleReturnToMenuRequested;
     }
 
     private void OnDestroy()
@@ -232,12 +250,17 @@ public class LevelIntroController : MonoBehaviour
     {
         KillAllTweens();
 
+        _paused              = false;
+        _activeMiniGuideRoot = null;
+        _introPanelActive    = false;
+        _continueButtonActive= false;
         _sequenceRunning     = false;
         _introAdvanced       = false;
         _completionTriggered = false;
         _onSequenceCompleted = null;
         _currentLevelIndex   = -1;
 
+        SetContinuePokeInteractable(false);
         SetHidden(_introRoot, introDocument);
         SetHidden(_continueRoot, continueButtonDocument);
         SetHidden(_miniGuideTutorialRoot, miniGuideTutorialDocument);
@@ -251,8 +274,57 @@ public class LevelIntroController : MonoBehaviour
     /// </summary>
     public void HandleContinueClicked()
     {
+        if (_paused || !_sequenceRunning || _introAdvanced) return;
         IntroContinueRequested?.Invoke();
         AdvanceFromIntro();
+    }
+
+    private void HandleReturnToMenuRequested()
+    {
+        ResetState();
+    }
+
+    private void HandleInGameOptionsToggled(bool isOpen)
+    {
+        if (isOpen)
+        {
+            _paused = true;
+            _introFadeTween?.Pause();
+            _continueButtonFadeTween?.Pause();
+            _miniGuideFadeTween?.Pause();
+            for (int i = 0; i < _levelColorTweens.Count; i++)
+                _levelColorTweens[i]?.Pause();
+
+            if (_activeMiniGuideRoot != null)
+                _activeMiniGuideRoot.style.display = DisplayStyle.None;
+            if (_introPanelActive && _introRoot != null)
+                _introRoot.style.display = DisplayStyle.None;
+            if (_continueButtonActive && _continueRoot != null)
+                _continueRoot.style.display = DisplayStyle.None;
+
+            SetContinuePokeInteractable(false);
+            return;
+        }
+
+        _paused = false;
+        if (_sequenceRunning)
+        {
+            if (_activeMiniGuideRoot != null)
+                _activeMiniGuideRoot.style.display = DisplayStyle.Flex;
+            if (_introPanelActive && _introRoot != null)
+                _introRoot.style.display = DisplayStyle.Flex;
+            if (_continueButtonActive && _continueRoot != null)
+            {
+                _continueRoot.style.display = DisplayStyle.Flex;
+                SetContinuePokeInteractable(true);
+            }
+        }
+
+        _introFadeTween?.Play();
+        _continueButtonFadeTween?.Play();
+        _miniGuideFadeTween?.Play();
+        for (int i = 0; i < _levelColorTweens.Count; i++)
+            _levelColorTweens[i]?.Play();
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -296,6 +368,9 @@ public class LevelIntroController : MonoBehaviour
 
         _introRoot     = introDocument?.rootVisualElement?.Q<VisualElement>(introRootElementName);
         _continueRoot  = continueButtonDocument?.rootVisualElement?.Q<VisualElement>(continueButtonElementName);
+
+        if (_continuePokeInteractable == null && continueButtonDocument != null)
+            _continuePokeInteractable = continueButtonDocument.GetComponentInParent<PokeInteractable>(true);
 
         _miniGuideTutorialRoot  = miniGuideTutorialDocument ?.rootVisualElement?.Q<VisualElement>(miniGuideTutorialRootName);
         _miniGuideNextLevelRoot = miniGuideNextLevelDocument?.rootVisualElement?.Q<VisualElement>(miniGuideNextLevelRootName);
@@ -427,16 +502,17 @@ public class LevelIntroController : MonoBehaviour
             return;
         }
 
+        _activeMiniGuideRoot = root;
         SetVisible(root, doc);
         _miniGuideFadeTween?.Kill();
         StartNextFrame(ref _miniGuideFadeDelayRoutine, () =>
         {
             _miniGuideFadeTween = FadeElement(root, 0f, 1f, fadeInDuration, Ease.OutCubic, () =>
             {
-                _miniGuideHoldTween?.Kill();
-                _miniGuideHoldTween = DOVirtual.DelayedCall(
+                StopDelayRoutine(ref _miniGuideHoldRoutine);
+                _miniGuideHoldRoutine = StartCoroutine(DelayedWhileUnpaused(
                     Mathf.Max(0.5f, miniGuideDuration),
-                    () => HideMiniGuide(root, doc, onDone));
+                    () => HideMiniGuide(root, doc, onDone)));
             });
         });
     }
@@ -450,6 +526,7 @@ public class LevelIntroController : MonoBehaviour
             _miniGuideFadeTween = FadeElement(root, from, 0f, fadeOutDuration, Ease.InQuad, () =>
             {
                 SetHidden(root, doc);
+                _activeMiniGuideRoot = null;
                 onDone?.Invoke();
             });
         });
@@ -469,8 +546,11 @@ public class LevelIntroController : MonoBehaviour
             return;
         }
 
+        _introPanelActive    = true;
+        _continueButtonActive= true;
         SetVisible(_introRoot, introDocument);
         SetVisible(_continueRoot, continueButtonDocument);
+        SetContinuePokeInteractable(!_paused);
         SetActiveLevel(_levelIndex);
         IntroPanelShown?.Invoke();
 
@@ -487,16 +567,20 @@ public class LevelIntroController : MonoBehaviour
             _continueButtonFadeTween = FadeElement(_continueRoot, 0f, 1f, fadeInDuration, Ease.OutCubic, null);
         });
 
-        _introAutoAdvanceTween?.Kill();
-        _introAutoAdvanceTween = DOVirtual.DelayedCall(Mathf.Max(1f, introAutoAdvanceDelay), AdvanceFromIntro);
+        StopDelayRoutine(ref _introAutoAdvanceRoutine);
+        _introAutoAdvanceRoutine = StartCoroutine(DelayedWhileUnpaused(
+            Mathf.Max(1f, introAutoAdvanceDelay),
+            AdvanceFromIntro));
     }
 
     public void AdvanceFromIntro()
     {
-        if (!_sequenceRunning || _introAdvanced) return;
+        if (_paused || !_sequenceRunning || _introAdvanced) return;
 
         _introAdvanced = true;
-        _introAutoAdvanceTween?.Kill();
+        _continueButtonActive = false;
+        SetContinuePokeInteractable(false);
+        StopDelayRoutine(ref _introAutoAdvanceRoutine);
         _introFadeTween?.Kill();
         _continueButtonFadeTween?.Kill();
 
@@ -518,6 +602,7 @@ public class LevelIntroController : MonoBehaviour
         {
             _introFadeTween = FadeElement(_introRoot, fromIntro, 0f, fadeOutDuration, Ease.InQuad, () =>
             {
+                _introPanelActive = false;
                 SetHidden(_introRoot, introDocument);
                 CompleteSequence();
             });
@@ -530,6 +615,10 @@ public class LevelIntroController : MonoBehaviour
 
         _completionTriggered = true;
         _sequenceRunning     = false;
+        _introPanelActive    = false;
+        _continueButtonActive= false;
+        _activeMiniGuideRoot = null;
+        SetContinuePokeInteractable(false);
 
         SetHidden(_introRoot, introDocument);
         SetHidden(_continueRoot, continueButtonDocument);
@@ -675,10 +764,34 @@ public class LevelIntroController : MonoBehaviour
         routines.Add(routine);
     }
 
-    private static IEnumerator NextFrameRoutine(Action action)
+    private IEnumerator NextFrameRoutine(Action action)
     {
         yield return null; // Espera un frame para asegurar que el panel esté activo.
+        while (_paused)
+            yield return null;
         action?.Invoke();
+    }
+
+    private IEnumerator DelayedWhileUnpaused(float duration, Action onDone)
+    {
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            if (!_paused)
+                elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        while (_paused)
+            yield return null;
+
+        onDone?.Invoke();
+    }
+
+    private void SetContinuePokeInteractable(bool enabled)
+    {
+        if (_continuePokeInteractable != null)
+            _continuePokeInteractable.enabled = enabled;
     }
 
     private void StopDelayRoutine(ref Coroutine routine)
@@ -707,14 +820,14 @@ public class LevelIntroController : MonoBehaviour
     private void KillAllTweens()
     {
         _introFadeTween?.Kill();
-        _introAutoAdvanceTween?.Kill();
         _continueButtonFadeTween?.Kill();
         _miniGuideFadeTween?.Kill();
-        _miniGuideHoldTween?.Kill();
 
         StopDelayRoutine(ref _introFadeDelayRoutine);
         StopDelayRoutine(ref _continueButtonFadeDelayRoutine);
         StopDelayRoutine(ref _miniGuideFadeDelayRoutine);
+        StopDelayRoutine(ref _miniGuideHoldRoutine);
+        StopDelayRoutine(ref _introAutoAdvanceRoutine);
         KillLevelColorTweens();
     }
 }

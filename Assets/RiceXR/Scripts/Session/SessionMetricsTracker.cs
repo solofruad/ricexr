@@ -77,6 +77,7 @@ public class SessionMetricsTracker : MonoBehaviour
         GameEventBus.OnLevelStarted += HandleLevelStarted;
         GameEventBus.OnDiagnosisAttemptEvaluated += HandleDiagnosisAttemptEvaluated;
         GameEventBus.OnLevelCompleted += HandleLevelCompleted;
+        GameEventBus.OnReturnToMenuRequested += HandleReturnToMenuRequested;
     }
 
     private void OnDisable()
@@ -84,6 +85,15 @@ public class SessionMetricsTracker : MonoBehaviour
         GameEventBus.OnLevelStarted -= HandleLevelStarted;
         GameEventBus.OnDiagnosisAttemptEvaluated -= HandleDiagnosisAttemptEvaluated;
         GameEventBus.OnLevelCompleted -= HandleLevelCompleted;
+        GameEventBus.OnReturnToMenuRequested -= HandleReturnToMenuRequested;
+    }
+
+    private void HandleReturnToMenuRequested()
+    {
+        _sessionRunning = false;
+        _activeLevelMetrics = null;
+        _currentLevel = -1;
+        _levelMetrics.Clear();
     }
 
     // ── API publica ──────────────────────────────────────────────────────────

@@ -140,6 +140,8 @@ public class MainMenuController : MonoBehaviour
             startButton.interactable = interactable;
         if (startAndOmitSelectPlanesButton != null)
             startAndOmitSelectPlanesButton.interactable = interactable;
+        if (OptionsButton != null)
+            OptionsButton.interactable = interactable;
     }
 
     private void OnOptionsClicked()

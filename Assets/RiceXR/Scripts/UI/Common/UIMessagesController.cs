@@ -40,6 +40,7 @@ public class UIMessagesController : MonoBehaviour
     [SerializeField] private float panelHeightOffset = -0.15f;
 
     private VisualElement _rootCongrats;
+    private bool _congratsVisibleBeforePause;
 
     private readonly Dictionary<VisualElement, Tween> _activeTweens = new Dictionary<VisualElement, Tween>();
 
@@ -47,6 +48,18 @@ public class UIMessagesController : MonoBehaviour
     {
         _rootCongrats = docCongrats?.rootVisualElement.Q<VisualElement>("msg-congrats");
         HideAllImmediate();
+    }
+
+    private void OnEnable()
+    {
+        GameEventBus.OnInGameOptionsToggled += HandleInGameOptionsToggled;
+        GameEventBus.OnReturnToMenuRequested += HandleReturnToMenuRequested;
+    }
+
+    private void OnDisable()
+    {
+        GameEventBus.OnInGameOptionsToggled -= HandleInGameOptionsToggled;
+        GameEventBus.OnReturnToMenuRequested -= HandleReturnToMenuRequested;
     }
 
     private void OnDestroy()
@@ -105,9 +118,36 @@ public class UIMessagesController : MonoBehaviour
         .OnComplete(() => panel.style.display = DisplayStyle.None);
     }
 
-    private void HideAllImmediate()
+    public void HideAllImmediate()
     {
+        _congratsVisibleBeforePause = false;
+        KillTween(_rootCongrats);
         SetHidden(_rootCongrats);
+    }
+
+    private void HandleReturnToMenuRequested()
+    {
+        HideAllImmediate();
+    }
+
+    private void HandleInGameOptionsToggled(bool isOpen)
+    {
+        if (isOpen)
+        {
+            _congratsVisibleBeforePause = _rootCongrats != null && _rootCongrats.style.display != DisplayStyle.None;
+            foreach (Tween tween in _activeTweens.Values)
+                tween?.Pause();
+            if (_congratsVisibleBeforePause)
+                _rootCongrats.style.display = DisplayStyle.None;
+            return;
+        }
+
+        if (_congratsVisibleBeforePause && _rootCongrats != null)
+            _rootCongrats.style.display = DisplayStyle.Flex;
+
+        _congratsVisibleBeforePause = false;
+        foreach (Tween tween in _activeTweens.Values)
+            tween?.Play();
     }
 
     private static void SetHidden(VisualElement panel)

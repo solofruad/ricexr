@@ -48,6 +48,8 @@ public class GameFlowController : MonoBehaviour
     private bool _sessionMetricsStarted;
     private bool _waitingForAllPlants;
     private bool _waitingAnalysisToSpawnLevel;
+    private bool _inGameOptionsOpen;
+    private int _flowSessionToken;
 
     private Coroutine _levelTransitionCoroutine;
 
@@ -80,6 +82,7 @@ public class GameFlowController : MonoBehaviour
 
         // End Session
         GameEventBus.OnReturnToMenuRequested += HandleReturnToMenuRequested;
+        GameEventBus.OnInGameOptionsToggled += HandleInGameOptionsToggled;
     }
 
     private void OnDisable()
@@ -95,6 +98,7 @@ public class GameFlowController : MonoBehaviour
         GameEventBus.OnDiseaseAnalysisCompleted -= HandleDiseaseAnalysisCompleted;
 
         GameEventBus.OnReturnToMenuRequested -= HandleReturnToMenuRequested;
+        GameEventBus.OnInGameOptionsToggled -= HandleInGameOptionsToggled;
 
         CancelLevelTransition();
     }
@@ -123,6 +127,8 @@ public class GameFlowController : MonoBehaviour
 
         sceneInteractionManager?.PrepareForNextSession(startingLevelIndex, reuseSelectedPlane);
         ResetFlowState();
+        _inGameOptionsOpen = false;
+        int token = _flowSessionToken;
 
         // La introducción va antes de cualquier seleccion de superficie/plano. Es una presentación del
         // juego, no del entorno.
@@ -133,6 +139,7 @@ public class GameFlowController : MonoBehaviour
 
             sessionIntroController.ShowSequence(() =>
             {
+                if (token != _flowSessionToken) return;
                 GameEventBus.PublishSessionIntroCompleted();
                 ContinueAfterSessionIntro(reuseSelectedPlane);
             });
@@ -181,7 +188,7 @@ public class GameFlowController : MonoBehaviour
     /// </summary>
     private void HandlePlaneSelected(Vector3 position, Quaternion rotation, Vector3 scale)
     {
-        if (CurrentState != FlowState.WaitingForPlaneSelection) return;
+        if (_inGameOptionsOpen || CurrentState != FlowState.WaitingForPlaneSelection) return;
 
         _selectedPlanePosition = position;
         _selectedPlaneRotation = rotation;
@@ -267,8 +274,16 @@ public class GameFlowController : MonoBehaviour
             _waitingForAllPlants = false;
             TransitionTo(FlowState.LevelTransition, "LevelTransition");
             CancelLevelTransition();
-            _levelTransitionCoroutine = StartCoroutine(DelayedCompleteLevelAndAdvance(idx));
+            _levelTransitionCoroutine = StartCoroutine(DelayedCompleteLevelAndAdvance(idx, _flowSessionToken));
         }
+    }
+
+    private void HandleInGameOptionsToggled(bool isOpen)
+    {
+        _inGameOptionsOpen = isOpen;
+
+        if (CurrentState == FlowState.WaitingForPlaneSelection)
+            SetBluePlanesActive(!isOpen);
     }
 
     /// <summary>
@@ -279,10 +294,15 @@ public class GameFlowController : MonoBehaviour
         bool preserveSelectedPlane = sceneInteractionManager != null
             && sceneInteractionManager.HasSelectedPlane;
 
-        sceneInteractionManager?.PrepareForNextSession(0, preserveSelectedPlane);
-        sessionIntroController?.ResetState();
-        tutorialPanelController?.Hide();
+        _inGameOptionsOpen = false;
         ResetFlowState();
+        ClearActivePlanes();
+
+        sessionIntroController?.ResetState();
+        levelIntroController?.ResetState();
+        tutorialPanelController?.ResetAndHide();
+        sceneInteractionManager?.PrepareForNextSession(0, preserveSelectedPlane);
+
         TransitionTo(FlowState.Idle, "ReturnToMenu");
     }
 
@@ -306,8 +326,10 @@ public class GameFlowController : MonoBehaviour
             return;
         }
 
+        int token = _flowSessionToken;
         DisableAllPlanePrefabsWithAnimation(planePrefabs, () =>
         {
+            if (token != _flowSessionToken) return;
             GameEventBus.PublishPlanesHidden();
         });
     }
@@ -315,7 +337,7 @@ public class GameFlowController : MonoBehaviour
     private void BeginPostPlaneFlow()
     {
         levelIntroController?.ResetState();
-        tutorialPanelController?.Hide();
+        tutorialPanelController?.ResetAndHide();
 
         StartCurrentLevelFlow();
     }
@@ -336,11 +358,13 @@ public class GameFlowController : MonoBehaviour
             return;
         }
 
+        int token = _flowSessionToken;
         TransitionTo(FlowState.LevelIntro, "ShowLevelIntro");
         GameEventBus.PublishLevelIntroStarted();
 
         levelIntroController.ShowIntro(levelIndex, totalLevels, () =>
         {
+            if (token != _flowSessionToken) return;
             GameEventBus.PublishLevelIntroCompleted();
             StartSessionMetricsIfNeeded();
             AfterLevelIntroCompleted(levelIndex, totalLevels);
@@ -414,6 +438,10 @@ public class GameFlowController : MonoBehaviour
         GameEventBus.PublishLevelCompleted(completedIdx);
         if (sceneInteractionManager != null)
             yield return sceneInteractionManager.DespawnCurrentLevel();
+
+        while (_inGameOptionsOpen)
+            yield return null;
+
         sceneInteractionManager?.AdvanceLevelIndex();
 
         int newIdx = sceneInteractionManager?.GetCurrentLevelIndex() ?? 0;
@@ -448,6 +476,7 @@ public class GameFlowController : MonoBehaviour
 
     private void ResetFlowState()
     {
+        _flowSessionToken++;
         _planeSelected = false;
         _sessionMetricsStarted = false;
         _waitingForAllPlants = false;
@@ -455,10 +484,32 @@ public class GameFlowController : MonoBehaviour
         CancelLevelTransition();
     }
 
-    private IEnumerator DelayedCompleteLevelAndAdvance(int idx)
+    private IEnumerator DelayedCompleteLevelAndAdvance(int idx, int token)
     {
-        yield return new WaitForSeconds(levelTransitionDelay);
+        float elapsed = 0f;
+        while (elapsed < levelTransitionDelay)
+        {
+            if (token != _flowSessionToken) yield break;
+            if (!_inGameOptionsOpen)
+                elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        while (_inGameOptionsOpen)
+        {
+            if (token != _flowSessionToken) yield break;
+            yield return null;
+        }
+
+        if (token != _flowSessionToken) yield break;
         yield return CompleteLevelAndAdvance(idx);
+
+        while (_inGameOptionsOpen)
+        {
+            if (token != _flowSessionToken) yield break;
+            yield return null;
+        }
+
         _levelTransitionCoroutine = null;
     }
 
@@ -550,6 +601,43 @@ public class GameFlowController : MonoBehaviour
         foreach (Transform child in parent)
             if (child.name.Contains("PlanePrefab")) return child;
         return null;
+    }
+
+    private void SetBluePlanesActive(bool active)
+    {
+        if (planeSpawner != null)
+            planeSpawner.SetSpawnedPlanesActive(active);
+
+        MRUKRoom room = MRUK.Instance?.GetCurrentRoom();
+        if (room == null) return;
+
+        foreach (MRUKAnchor anchor in room.Anchors)
+        {
+            if (anchor == null) continue;
+            Transform p = FindPlanePrefab(anchor.transform);
+            if (p != null)
+                p.gameObject.SetActive(active);
+        }
+    }
+
+    private void ClearActivePlanes()
+    {
+        if (planeSpawner != null)
+            planeSpawner.ClearSpawnedPlanes();
+
+        MRUKRoom room = MRUK.Instance?.GetCurrentRoom();
+        if (room == null) return;
+
+        foreach (MRUKAnchor anchor in room.Anchors)
+        {
+            if (anchor == null) continue;
+            Transform p = FindPlanePrefab(anchor.transform);
+            if (p != null)
+            {
+                p.DOKill();
+                Destroy(p.gameObject);
+            }
+        }
     }
 
     // ── Propiedades públicas ─────────────────────────────────────────────────

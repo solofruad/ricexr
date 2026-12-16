@@ -96,6 +96,7 @@ public class EndSessionController : MonoBehaviour
     void OnEnable()
     {
         GameEventBus.OnAllLevelsCompleted += HandleAllLevelsCompleted;
+        GameEventBus.OnReturnToMenuRequested += HandleReturnToMenuRequested;
     }
 
     /// <summary>
@@ -105,6 +106,7 @@ public class EndSessionController : MonoBehaviour
     void OnDisable()
     {
         GameEventBus.OnAllLevelsCompleted -= HandleAllLevelsCompleted;
+        GameEventBus.OnReturnToMenuRequested -= HandleReturnToMenuRequested;
         if (_returnToMenuRoutine != null)
         {
             StopCoroutine(_returnToMenuRoutine);
@@ -365,10 +367,31 @@ public class EndSessionController : MonoBehaviour
                 if (saveButton != null) saveButton.interactable = true;
                 if (saveButtonLabel != null) saveButtonLabel.text = "Guardar";
                 _pendingResult = null;
+                _returnToMenuRoutine = null;
 
                 GameEventBus.PublishReturnToMenuRequested();
                 ShowMainMenu();
             });
+    }
+
+    private void HandleReturnToMenuRequested()
+    {
+        if (_returnToMenuRoutine != null)
+        {
+            StopCoroutine(_returnToMenuRoutine);
+            _returnToMenuRoutine = null;
+        }
+
+        if (endPanel != null)
+        {
+            endPanel.transform.DOKill();
+            if (endPanel.activeSelf)
+                endPanel.SetActive(false);
+        }
+
+        if (saveButton != null) saveButton.interactable = true;
+        if (saveButtonLabel != null) saveButtonLabel.text = "Guardar";
+        _pendingResult = null;
     }
 
     /// <summary>

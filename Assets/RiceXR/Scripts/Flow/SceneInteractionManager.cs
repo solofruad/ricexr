@@ -184,9 +184,11 @@ public class SceneInteractionManager : MonoBehaviour
     /// </summary>
     private void DestroyCurrentLeaves()
     {
+        GrabbableLeafListener.Instance?.ClearAllSelection();
+
         if (currentLevelInstance != null)
         {
-            foreach (Transform child in currentLevelInstance.transform)
+            foreach (Transform child in currentLevelInstance.GetComponentsInChildren<Transform>(true))
                 child?.DOKill();
 
             Destroy(currentLevelInstance);
@@ -197,7 +199,12 @@ public class SceneInteractionManager : MonoBehaviour
         if (spawnParent == null) return;
 
         foreach (Transform child in spawnParent)
-            if (child != null) Destroy(child.gameObject);
+        {
+            if (child == null) continue;
+            foreach (Transform descendant in child.GetComponentsInChildren<Transform>(true))
+                descendant?.DOKill();
+            Destroy(child.gameObject);
+        }
     }
 
     private void CacheSelectedPlaneTransform(Vector3 position, Quaternion rotation, Vector3 scale)

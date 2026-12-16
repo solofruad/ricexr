@@ -93,6 +93,7 @@ public class TutorialPanelController : MonoBehaviour
     private Coroutine _actTimerRoutine;
 
     private bool _isVisible;
+    private bool _paused;
     private bool _guidedPhaseCompleted;
     private bool _tutorialFullyCompleted;
     private int _plantsSelected;
@@ -115,6 +116,8 @@ public class TutorialPanelController : MonoBehaviour
         GrabbableLeafListener.SelectionCleared += HandleLeafReleased;
         GameEventBus.OnPlantSelected += HandlePlantSelected;
         GameEventBus.OnAllPlantsSelected += HandleAllPlantsSelected;
+        GameEventBus.OnInGameOptionsToggled += HandleInGameOptionsToggled;
+        GameEventBus.OnReturnToMenuRequested += HandleReturnToMenuRequested;
     }
 
     private void OnDisable()
@@ -123,6 +126,9 @@ public class TutorialPanelController : MonoBehaviour
         GrabbableLeafListener.SelectionCleared -= HandleLeafReleased;
         GameEventBus.OnPlantSelected -= HandlePlantSelected;
         GameEventBus.OnAllPlantsSelected -= HandleAllPlantsSelected;
+        GameEventBus.OnInGameOptionsToggled -= HandleInGameOptionsToggled;
+        GameEventBus.OnReturnToMenuRequested -= HandleReturnToMenuRequested;
+        _paused = false;
         StopActTimer();
     }
 
@@ -136,6 +142,7 @@ public class TutorialPanelController : MonoBehaviour
     /// </summary>
     public void ShowAndStart()
     {
+        _paused = false;
         StopActTimer();
         ResetSessionState();
         DiseaseSelectionSystem.Instance?.SetPanelAvailability(false);
@@ -153,11 +160,49 @@ public class TutorialPanelController : MonoBehaviour
     {
         if (!_isVisible) return;
 
+        _paused = false;
         StopActTimer();
         _isVisible = false;
         _currentAct = TutorialGuidanceAct.NONE;
         DiseaseSelectionSystem.Instance?.SetPanelAvailability(true);
         messagePanel?.Hide();
+    }
+
+    /// <summary>
+    /// Corta el tutorial y oculta de inmediato el panel y los marcadores sin reactivar el menú de diagnóstico.
+    /// </summary>
+    public void ResetAndHide()
+    {
+        _paused = false;
+        StopActTimer();
+
+        if (_guidedLeaf != null)
+        {
+            _guidedLeaf.SetMarkersAvailability(false);
+            _guidedLeaf.HideMarkersImmediate();
+        }
+
+        _isVisible = false;
+        ResetSessionState();
+        messagePanel?.HideImmediate();
+    }
+
+    private void HandleReturnToMenuRequested()
+    {
+        ResetAndHide();
+    }
+
+    private void HandleInGameOptionsToggled(bool isOpen)
+    {
+        _paused = isOpen;
+        messagePanel?.SetSuspended(isOpen);
+
+        if (!isOpen && _isVisible && !_tutorialFullyCompleted && !_guidedPhaseCompleted && _guidedLeaf != null)
+        {
+            Leaf grabbed = GrabbableLeafListener.Instance?.ActualLeafGrabbed;
+            if (grabbed != _guidedLeaf)
+                HandleLeafReleased(_guidedLeaf);
+        }
     }
 
     // ─── Handlers de eventos ──────────────────────────────────────────────────
@@ -167,7 +212,7 @@ public class TutorialPanelController : MonoBehaviour
     /// </summary>
     private void HandleLeafSelected(Leaf leaf, GrabbableLeafListener.SelectionHand hand, Transform anchor)
     {
-        if (!_isVisible || _tutorialFullyCompleted || _guidedPhaseCompleted || leaf == null) return;
+        if (_paused || !_isVisible || _tutorialFullyCompleted || _guidedPhaseCompleted || leaf == null) return;
 
         if (_currentAct == TutorialGuidanceAct.GRAB_LEAF)
         {
@@ -202,7 +247,7 @@ public class TutorialPanelController : MonoBehaviour
     /// </summary>
     private void HandleLeafReleased(Leaf leaf)
     {
-        if (!_isVisible || _tutorialFullyCompleted || _guidedPhaseCompleted) return;
+        if (_paused || !_isVisible || _tutorialFullyCompleted || _guidedPhaseCompleted) return;
 
         if (leaf == null || leaf.IsBurning) return;
         if (_guidedLeaf != null && leaf != _guidedLeaf) return;
@@ -406,7 +451,16 @@ public class TutorialPanelController : MonoBehaviour
 
     private IEnumerator ActTimerRoutine(TutorialGuidanceAct nextAct, float delay)
     {
-        yield return new WaitForSeconds(delay);
+        float elapsed = 0f;
+        while (elapsed < delay)
+        {
+            if (!_paused)
+                elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        while (_paused)
+            yield return null;
 
         // Mismas guardas que tenia el timer original: si el jugador solto la
         // hoja, fallo un diagnostico o el tutorial termino, no se avanza.

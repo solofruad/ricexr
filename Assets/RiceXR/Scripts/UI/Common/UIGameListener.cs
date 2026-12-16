@@ -73,6 +73,7 @@ public class UIGameListener : MonoBehaviour
     [SerializeField] private float congratsDuration    = 2.0f;
 
     private Coroutine _flowCoroutine;
+    private bool _inGameOptionsOpen;
 
     // ─────────────────────────────────────────────
     // Suscripción al bus
@@ -85,6 +86,8 @@ public class UIGameListener : MonoBehaviour
         GameEventBus.OnAllLevelsCompleted += HandleAllLevelsCompleted;
         GameEventBus.OnPlantSelected += HandlePlantSelected;
         GameEventBus.OnAllPlantsSelected += HandleAllPlantsSelected;
+        GameEventBus.OnInGameOptionsToggled += HandleInGameOptionsToggled;
+        GameEventBus.OnReturnToMenuRequested += HandleReturnToMenuRequested;
     }
 
     private void OnDisable()
@@ -94,6 +97,8 @@ public class UIGameListener : MonoBehaviour
         GameEventBus.OnAllLevelsCompleted -= HandleAllLevelsCompleted;
         GameEventBus.OnPlantSelected -= HandlePlantSelected;
         GameEventBus.OnAllPlantsSelected -= HandleAllPlantsSelected;
+        GameEventBus.OnInGameOptionsToggled -= HandleInGameOptionsToggled;
+        GameEventBus.OnReturnToMenuRequested -= HandleReturnToMenuRequested;
         CancelFlowCoroutine();
     }
 
@@ -167,16 +172,46 @@ public class UIGameListener : MonoBehaviour
 
     private IEnumerator DelayedFinalLevelFlow()
     {
-        yield return new WaitForSeconds(congratsDuration);
+        yield return WaitWhileUnpaused(congratsDuration);
+        while (_inGameOptionsOpen)
+            yield return null;
         messagesController.HideAll();
         GameEventBus.PublishDiseaseAnalysisCompleted();
     }
 
     private IEnumerator DelayedCongratsFlow()
     {
-        yield return new WaitForSeconds(congratsDuration);
+        yield return WaitWhileUnpaused(congratsDuration);
+        while (_inGameOptionsOpen)
+            yield return null;
         messagesController.HideAll();
         GameEventBus.PublishDiseaseAnalysisCompleted();
+    }
+
+    private void HandleInGameOptionsToggled(bool isOpen)
+    {
+        _inGameOptionsOpen = isOpen;
+    }
+
+    private void HandleReturnToMenuRequested()
+    {
+        _inGameOptionsOpen = false;
+        CancelFlowCoroutine();
+        messagesController?.HideAllImmediate();
+        diseasePanelController?.HideImmediate();
+        diseaseIntroController?.ResetState();
+        tutorialPanelController?.ResetAndHide();
+    }
+
+    private IEnumerator WaitWhileUnpaused(float duration)
+    {
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            if (!_inGameOptionsOpen)
+                elapsed += Time.deltaTime;
+            yield return null;
+        }
     }
 
     private void CancelFlowCoroutine()
@@ -242,6 +277,8 @@ public class UIGameListener : MonoBehaviour
     private IEnumerator PublishAnalysisNextFrame()
     {
         yield return null;
+        while (_inGameOptionsOpen)
+            yield return null;
         _flowCoroutine = null;
         GameEventBus.PublishDiseaseAnalysisCompleted();
     }

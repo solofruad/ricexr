@@ -160,7 +160,8 @@ public class InGameOptionsOpener : MonoBehaviour
 
         if (optionsController.IsOpen)
         {
-            optionsController.Close();
+            if (optionsController.CurrentContext == OptionsContext.InGame)
+                optionsController.Close();
             return;
         }
 
@@ -190,6 +191,7 @@ public class InGameOptionsOpener : MonoBehaviour
         {
             case FlowState.None:
             case FlowState.Idle:
+            case FlowState.LevelStarting:
             case FlowState.AllLevelsCompleted:
             case FlowState.SessionEnding:
                 return false;
@@ -202,6 +204,11 @@ public class InGameOptionsOpener : MonoBehaviour
     // junto al menu principal.
     private void HandleSessionInterrupted()
     {
-        optionsController?.Close();
+        if (optionsController != null
+            && optionsController.IsOpen
+            && optionsController.CurrentContext == OptionsContext.InGame)
+        {
+            optionsController.Close();
+        }
     }
 }

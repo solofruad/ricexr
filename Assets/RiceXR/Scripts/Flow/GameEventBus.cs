@@ -81,6 +81,9 @@ public static class GameEventBus
     /// <summary>Emitido cuando se solicita volver al menú principal.</summary>
     public static event Action OnReturnToMenuRequested;
 
+    /// <summary>Emitido cuando el panel de opciones en partida se abre (true) o se cierra para reanudar (false).</summary>
+    public static event Action<bool> OnInGameOptionsToggled;
+
     // ── Nivel ────────────────────────────────────────────────────────────────
 
     /// <summary>Emitido cuando un nivel comienza. Incluye índice (0-based), total y plantas requeridas.</summary>
@@ -224,6 +227,12 @@ public static class GameEventBus
         OnReturnToMenuRequested?.Invoke();
     }
 
+    public static void PublishInGameOptionsToggled(bool isOpen)
+    {
+        Debug.Log($"[GameEventBus] InGameOptionsToggled → {isOpen}");
+        OnInGameOptionsToggled?.Invoke(isOpen);
+    }
+
     // ── End Session UI ───────────────────────────────────────────────────────
 
     public static void PublishSaveCompleted(bool success)
@@ -326,6 +335,7 @@ public static class GameEventBus
         OnTutorialCompleted = null;
         OnLevelSpawned = null;
         OnReturnToMenuRequested = null;
+        OnInGameOptionsToggled = null;
 
         // End Session UI
         OnSaveCompleted = null;

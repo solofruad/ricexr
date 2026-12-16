@@ -57,6 +57,7 @@ public class PlantDiseasePanelController : MonoBehaviour
     private Tween _carouselFadeOutTween;
     private Tween _carouselFadeInTween;
     private bool _isVisible = false;
+    private bool _suspended = false;
 
     // ─────────────────────────────────────────────
     // Lifecycle
@@ -66,6 +67,18 @@ public class PlantDiseasePanelController : MonoBehaviour
     {
         CacheElements();
         HideImmediate();
+    }
+
+    private void OnEnable()
+    {
+        GameEventBus.OnInGameOptionsToggled += HandleInGameOptionsToggled;
+        GameEventBus.OnReturnToMenuRequested += HandleReturnToMenuRequested;
+    }
+
+    private void OnDisable()
+    {
+        GameEventBus.OnInGameOptionsToggled -= HandleInGameOptionsToggled;
+        GameEventBus.OnReturnToMenuRequested -= HandleReturnToMenuRequested;
     }
 
     private void OnDestroy()
@@ -185,9 +198,12 @@ public class PlantDiseasePanelController : MonoBehaviour
         SetCarouselFrame(_currentImageIndex);
         while (true)
         {
-            yield return new WaitForSeconds(carouselInterval);
+            yield return WaitWhileUnpaused(carouselInterval);
+            while (_suspended)
+                yield return null;
+
             int next = (_currentImageIndex + 1) % carouselImages.Length;
-            yield return StartCoroutine(CrossfadeToFrame(next));
+            yield return CrossfadeToFrame(next);
         }
     }
 
@@ -265,22 +281,69 @@ public class PlantDiseasePanelController : MonoBehaviour
     private void FadeIn()
     {
         _fadeTween?.Kill();
-        _root.style.display = DisplayStyle.Flex;
+        _root.style.display = _suspended ? DisplayStyle.None : DisplayStyle.Flex;
         _root.style.opacity = 0f;
         float opacity = 0f;
         _fadeTween = DOTween.To(
             () => opacity,
             v => { opacity = v; _root.style.opacity = v; },
             1f, 0.3f
-        ).SetEase(Ease.OutCubic);
+        ).SetEase(Ease.OutCubic).SetLink(gameObject, LinkBehaviour.KillOnDestroy);
+
+        if (_suspended)
+            _fadeTween.Pause();
     }
 
-    private void HideImmediate()
+    public void HideImmediate()
     {
+        StopCarousel();
+        _fadeTween?.Kill();
+        _carouselFadeOutTween?.Kill();
+        _carouselFadeInTween?.Kill();
+        _suspended = false;
+        _isVisible = false;
+
         if (_root == null) return;
         _root.style.display = DisplayStyle.None;
         _root.style.opacity = 0f;
-        _isVisible = false;
+    }
+
+    private void HandleReturnToMenuRequested()
+    {
+        HideImmediate();
+    }
+
+    private void HandleInGameOptionsToggled(bool isOpen)
+    {
+        _suspended = isOpen;
+
+        if (isOpen)
+        {
+            _fadeTween?.Pause();
+            _carouselFadeOutTween?.Pause();
+            _carouselFadeInTween?.Pause();
+            if (_isVisible && _root != null)
+                _root.style.display = DisplayStyle.None;
+            return;
+        }
+
+        if (_isVisible && _root != null)
+            _root.style.display = DisplayStyle.Flex;
+
+        _fadeTween?.Play();
+        _carouselFadeOutTween?.Play();
+        _carouselFadeInTween?.Play();
+    }
+
+    private IEnumerator WaitWhileUnpaused(float duration)
+    {
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            if (!_suspended)
+                elapsed += Time.deltaTime;
+            yield return null;
+        }
     }
 
     /// <summary>

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UIElements;
+using PokeInteractable = Oculus.Interaction.PokeInteractable;
 
 /// <summary>
 /// Un panel de la introducción. Se configuran desde el Inspector, en orden.
@@ -84,12 +85,16 @@ public class SessionIntroController : MonoBehaviour
 
     private readonly List<VisualElement> _stepRoots = new List<VisualElement>();
     private VisualElement _readyButtonRoot;
+    private PokeInteractable _readyPokeInteractable;
     private readonly List<Tween> _revealTweens = new List<Tween>();
 
     private bool _sequenceRunning;
     private bool _completionTriggered;
     private bool _waitingForPlayer;
     private bool _readyClicked;
+    private bool _paused;
+    private VisualElement _activeStepRoot;
+    private bool _readyButtonVisibleBeforePause;
     private Action _onSequenceCompleted;
 
     private Coroutine _sequenceRoutine;
@@ -103,6 +108,18 @@ public class SessionIntroController : MonoBehaviour
         ResolveDocuments();
         CacheElements();
         ResetState();
+    }
+
+    private void OnEnable()
+    {
+        GameEventBus.OnInGameOptionsToggled += HandleInGameOptionsToggled;
+        GameEventBus.OnReturnToMenuRequested += HandleReturnToMenuRequested;
+    }
+
+    private void OnDisable()
+    {
+        GameEventBus.OnInGameOptionsToggled -= HandleInGameOptionsToggled;
+        GameEventBus.OnReturnToMenuRequested -= HandleReturnToMenuRequested;
     }
 
     private void OnDestroy()
@@ -153,7 +170,7 @@ public class SessionIntroController : MonoBehaviour
     /// </summary>
     public void HandleReadyClicked()
     {
-        if (!_sequenceRunning || !_waitingForPlayer) return;
+        if (_paused || !_sequenceRunning || !_waitingForPlayer) return;
         _readyClicked = true;
     }
 
@@ -171,13 +188,62 @@ public class SessionIntroController : MonoBehaviour
 
         KillTweens();
 
+        _paused = false;
+        _activeStepRoot = null;
+        _readyButtonVisibleBeforePause = false;
         _sequenceRunning = false;
         _completionTriggered = false;
         _waitingForPlayer = false;
         _readyClicked = false;
         _onSequenceCompleted = null;
 
+        SetPokeInteractableEnabled(false);
         HideAllPanels();
+    }
+
+    private void HandleReturnToMenuRequested()
+    {
+        ResetState();
+    }
+
+    private void HandleInGameOptionsToggled(bool isOpen)
+    {
+        if (isOpen)
+        {
+            _paused = true;
+            _panelFadeTween?.Pause();
+            _buttonFadeTween?.Pause();
+            for (int i = 0; i < _revealTweens.Count; i++)
+                _revealTweens[i]?.Pause();
+
+            if (_activeStepRoot != null)
+                _activeStepRoot.style.display = DisplayStyle.None;
+
+            if (_waitingForPlayer && _readyButtonRoot != null)
+            {
+                _readyButtonVisibleBeforePause = true;
+                _readyButtonRoot.style.display = DisplayStyle.None;
+            }
+
+            SetPokeInteractableEnabled(false);
+            return;
+        }
+
+        _paused = false;
+        if (_sequenceRunning && _activeStepRoot != null)
+            _activeStepRoot.style.display = DisplayStyle.Flex;
+
+        if (_sequenceRunning && _readyButtonVisibleBeforePause && _waitingForPlayer && _readyButtonRoot != null)
+        {
+            _readyButtonRoot.style.display = DisplayStyle.Flex;
+            SetPokeInteractableEnabled(true);
+        }
+
+        _readyButtonVisibleBeforePause = false;
+        _panelFadeTween?.Play();
+        _buttonFadeTween?.Play();
+        for (int i = 0; i < _revealTweens.Count; i++)
+            _revealTweens[i]?.Play();
     }
 
 
@@ -187,10 +253,13 @@ public class SessionIntroController : MonoBehaviour
         // El menú principal publica el evento de inicio antes de arrancar su propio
         // fade-out, así que esperamos un poco para no solaparnos con él.
         if (startDelay > 0f)
-            yield return new WaitForSeconds(startDelay);
+            yield return WaitWhileUnpaused(startDelay);
 
         for (int i = 0; i < steps.Count; i++)
         {
+            while (_paused)
+                yield return null;
+
             SessionIntroStep step = steps[i];
             VisualElement root = i < _stepRoots.Count ? _stepRoots[i] : null;
 
@@ -200,11 +269,14 @@ public class SessionIntroController : MonoBehaviour
                 continue;
             }
 
+            _activeStepRoot = root;
             SetVisible(root, step.document);
             PrepareReveals(root);
 
             // UI Toolkit necesita un frame para resolver el layout antes de animar.
             yield return null;
+            while (_paused)
+                yield return null;
 
             GameEventBus.PublishSessionIntroPanelShown(step.narrationLineId);
 
@@ -217,12 +289,16 @@ public class SessionIntroController : MonoBehaviour
             if (step.waitForPlayer)
                 yield return WaitForPlayer(step.duration);
             else
-                yield return new WaitForSeconds(Mathf.Max(0.5f, step.duration));
+                yield return WaitWhileUnpaused(Mathf.Max(0.5f, step.duration));
 
             yield return FadePanel(root, root.resolvedStyle.opacity, 0f, fadeOutDuration, Ease.InQuad);
 
             SetHidden(root);
+            _activeStepRoot = null;
         }
+
+        while (_paused)
+            yield return null;
 
         CompleteSequence();
     }
@@ -240,7 +316,7 @@ public class SessionIntroController : MonoBehaviour
         if (_readyButtonRoot == null)
         {
             Debug.LogWarning("[SessionIntro] No hay botón de continuar configurado. El último panel avanzará por tiempo.");
-            yield return new WaitForSeconds(Mathf.Max(0.5f, fallbackDuration));
+            yield return WaitWhileUnpaused(Mathf.Max(0.5f, fallbackDuration));
             yield break;
         }
 
@@ -249,11 +325,21 @@ public class SessionIntroController : MonoBehaviour
 
         SetVisible(_readyButtonRoot, readyButtonDocument);
         yield return null;
+        while (_paused)
+            yield return null;
+
+        SetPokeInteractableEnabled(true);
         yield return FadeButton(0f, 1f, fadeInDuration, Ease.OutCubic);
 
         float waited = 0f;
         while (!_readyClicked)
         {
+            if (_paused)
+            {
+                yield return null;
+                continue;
+            }
+
             if (readyTimeout > 0f && waited >= readyTimeout)
             {
                 Debug.LogWarning("[SessionIntro] Se agotó la espera del botón. Se continúa automáticamente.");
@@ -265,6 +351,8 @@ public class SessionIntroController : MonoBehaviour
         }
 
         _waitingForPlayer = false;
+        _readyButtonVisibleBeforePause = false;
+        SetPokeInteractableEnabled(false);
 
         yield return FadeButton(_readyButtonRoot.resolvedStyle.opacity, 0f, fadeOutDuration, Ease.InQuad);
         SetHidden(_readyButtonRoot);
@@ -277,6 +365,9 @@ public class SessionIntroController : MonoBehaviour
         _completionTriggered = true;
         _sequenceRunning = false;
         _sequenceRoutine = null;
+        _activeStepRoot = null;
+        _readyButtonVisibleBeforePause = false;
+        SetPokeInteractableEnabled(false);
 
         HideAllPanels();
 
@@ -353,6 +444,25 @@ public class SessionIntroController : MonoBehaviour
 
         ActivateDocumentForCache(readyButtonDocument);
         _readyButtonRoot = readyButtonDocument?.rootVisualElement?.Q<VisualElement>(readyButtonElementName);
+        if (_readyPokeInteractable == null && readyButtonDocument != null)
+            _readyPokeInteractable = readyButtonDocument.GetComponentInParent<PokeInteractable>(true);
+    }
+
+    private void SetPokeInteractableEnabled(bool enabled)
+    {
+        if (_readyPokeInteractable != null)
+            _readyPokeInteractable.enabled = enabled;
+    }
+
+    private IEnumerator WaitWhileUnpaused(float duration)
+    {
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            if (!_paused)
+                elapsed += Time.deltaTime;
+            yield return null;
+        }
     }
 
     /// <summary>
@@ -459,7 +569,7 @@ public class SessionIntroController : MonoBehaviour
 
         // Misma guarda que WaitForTween: un Kill no dispara OnComplete y la
         // corrutina se quedaría esperando para siempre.
-        while (last != null && last.IsActive() && !last.IsComplete())
+        while (_paused || (last != null && last.IsActive() && !last.IsComplete()))
             yield return null;
     }
 
@@ -525,10 +635,10 @@ public class SessionIntroController : MonoBehaviour
     /// Espera a que el tween termine. Se comprueba IsActive porque un Kill no dispara
     /// OnComplete y dejaría la corrutina esperando para siempre.
     /// </summary>
-    private static IEnumerator WaitForTween(Tween tween)
+    private IEnumerator WaitForTween(Tween tween)
     {
         if (tween == null) yield break;
-        while (tween.IsActive() && !tween.IsComplete())
+        while (_paused || (tween.IsActive() && !tween.IsComplete()))
             yield return null;
     }
 
