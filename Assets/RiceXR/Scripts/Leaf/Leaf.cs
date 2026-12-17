@@ -141,7 +141,10 @@ public class Leaf : MonoBehaviour
     {
         if (_hideAllMarkerDocuments)
         {
-            _hideAllMarkerDocuments = !HideAllMarkerDocuments();
+            if (!IsHealthy && showMarkers && ableToShowMarkers)
+                _hideAllMarkerDocuments = false;
+            else
+                _hideAllMarkerDocuments = !HideAllMarkerDocuments();
         }
 
         if (IsHealthy) return;
@@ -261,6 +264,8 @@ public class Leaf : MonoBehaviour
     {
         bool actualVisibility = visible && ableToShowMarkers;
         showMarkers = visible;
+        if (actualVisibility && !IsHealthy)
+            _hideAllMarkerDocuments = false;
         leafWindController?.SetMarkersVisible(actualVisibility);
 
         if (!ableToShowMarkers) return;
@@ -297,6 +302,8 @@ public class Leaf : MonoBehaviour
         ableToShowMarkers = available;
         if (!available)
             HideMarkersImmediate();
+        else if (!IsHealthy)
+            _hideAllMarkerDocuments = false;
     }
 
     public void ToggleMarkers()

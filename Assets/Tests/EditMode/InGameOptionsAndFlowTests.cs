@@ -8,6 +8,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 namespace RiceXR.Tests.EditMode
@@ -220,6 +221,73 @@ namespace RiceXR.Tests.EditMode
             finally
             {
                 Object.Destroy(menuRoot);
+            }
+
+            yield return new ExitPlayMode();
+        }
+
+        [UnityTest]
+        public IEnumerator Tutorial_SoltarYAgarrarOtraHojaEnPista_MantieneMarcadorVisible()
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield return new EnterPlayMode();
+
+            var grabGo = new GameObject("Grab QA");
+            var grab = grabGo.AddComponent(Runtime("GrabbableLeafListener"));
+            var tutorialGo = new GameObject("Tutorial QA");
+            var tutorial = tutorialGo.AddComponent(Runtime("TutorialPanelController"));
+
+            var leafPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/RiceXR/Prefabs/Leaves/Pyricularia/v2/3Pyri.prefab");
+            Assert.That(leafPrefab, Is.Not.Null, "Debe existir el prefab 3Pyri.prefab para la prueba.");
+
+            var leaf1Root = Object.Instantiate(leafPrefab);
+            var leaf2Root = Object.Instantiate(leafPrefab);
+            var leaf1 = leaf1Root.GetComponentInChildren(Runtime("Leaf"), true);
+            var leaf2 = leaf2Root.GetComponentInChildren(Runtime("Leaf"), true);
+            Assert.That(leaf1, Is.Not.Null);
+            Assert.That(leaf2, Is.Not.Null);
+
+            yield return null;
+
+            try
+            {
+                Call(leaf1, "SetMarkersAvailability", false);
+                Call(leaf2, "SetMarkersAvailability", false);
+
+                Call(tutorial, "ShowAndStart");
+
+                Type handEnum = Runtime("GrabbableLeafListener").GetNestedType("SelectionHand", BindingFlags.Public);
+                object rightHand = Enum.Parse(handEnum, "Right");
+                Type actEnum = Runtime("TutorialGuidanceAct");
+                object revealHintAct = Enum.Parse(actEnum, "REVEAL_HINT");
+
+                Call(grab, "SetActiveSelection", leaf1, rightHand, leaf1Root.transform);
+                Call(tutorial, "EnterAct", revealHintAct, true);
+                yield return null;
+
+                Call(grab, "ClearActiveSelection", leaf1);
+                Call(grab, "SetActiveSelection", leaf2, rightHand, leaf2Root.transform);
+
+                yield return null;
+                yield return null;
+
+                Assert.That((bool)GetField(leaf2, "showMarkers"), Is.True, "showMarkers debe seguir activo en la segunda hoja.");
+                Assert.That((bool)GetField(leaf2, "ableToShowMarkers"), Is.True, "ableToShowMarkers debe seguir activo en la segunda hoja.");
+                Assert.That((bool)GetField(leaf2, "_hideAllMarkerDocuments"), Is.False, "_hideAllMarkerDocuments no debe permanecer activo tras mostrar marcadores.");
+
+                UIDocument markerDoc = leaf2Root.GetComponentInChildren<UIDocument>(true);
+                if (markerDoc != null && markerDoc.rootVisualElement != null)
+                {
+                    Assert.That(markerDoc.rootVisualElement.style.display.value, Is.Not.EqualTo(DisplayStyle.None),
+                        "El marcador UIDocument de la segunda hoja debe permanecer visible.");
+                }
+            }
+            finally
+            {
+                Object.Destroy(leaf2Root);
+                Object.Destroy(leaf1Root);
+                Object.Destroy(tutorialGo);
+                Object.Destroy(grabGo);
             }
 
             yield return new ExitPlayMode();

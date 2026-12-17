@@ -217,7 +217,6 @@ public class TutorialPanelController : MonoBehaviour
         if (_currentAct == TutorialGuidanceAct.GRAB_LEAF)
         {
             _guidedLeaf = leaf;
-            leaf.SetMarkersAvailability(false);
             TutorialGuidanceAct nextAct = _resumeActAfterGrab == TutorialGuidanceAct.NONE
                 ? TutorialGuidanceAct.OBSERVE_LEAF
                 : _resumeActAfterGrab;
@@ -236,7 +235,6 @@ public class TutorialPanelController : MonoBehaviour
             _guidedLeaf?.SetMarkersAvailability(false);
             _guidedLeaf?.HideMarkersImmediate();
             _guidedLeaf = leaf;
-            leaf.SetMarkersAvailability(false);
             EnterAct(_currentAct, true);
         }
     }
