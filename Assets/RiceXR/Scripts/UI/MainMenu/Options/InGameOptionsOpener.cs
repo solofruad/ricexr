@@ -43,7 +43,7 @@ public class InGameOptionsOpener : MonoBehaviour
     private UnityEngine.Object openGestureSource;
 
     [Tooltip("Segundos que hay que sostener el gesto. Subirlo es lo primero que hay que " +
-             "probar si el menu se abre solo.")]
+             "probar si el menú se abre solo.")]
     [SerializeField] private float gestureHoldSeconds = 1f;
 
     [Header("Boton del mando")]

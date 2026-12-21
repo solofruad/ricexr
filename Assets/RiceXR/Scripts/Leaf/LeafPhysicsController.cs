@@ -150,7 +150,7 @@ public sealed class LeafPhysicsController : MonoBehaviour
             yield break;
 
         Debug.LogWarning(
-            $"[LeafPhysics] La hoja {name} se libero sin recibir velocidad del SDK; " +
+            $"[LeafPhysics] La hoja {name} se liberó sin recibir velocidad del SDK; " +
             "se libera con velocidad cero.",
             this);
         ReleaseWithVelocity(Vector3.zero, Vector3.zero);

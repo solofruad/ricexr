@@ -7,7 +7,7 @@
 
         <ui:Label name="tutorialstart-title" text="Inicia el Nivel 1: Tutorial" class="quest-message__title" style="margin-bottom: 6px;"/>
 
-        <ui:Label name="tutorialstart-sub" text="Primero aprenderas a usar la herramienta VR." class="quest-message__subtitle" style="max-width: 420px; margin-bottom: 10px;"/>
+        <ui:Label name="tutorialstart-sub" text="Primero aprenderás a usar la herramienta VR." class="quest-message__subtitle" style="max-width: 420px; margin-bottom: 10px;"/>
 
         <ui:VisualElement class="quest-card" style="width: 420px; padding: 8px 12px; align-items: center;">
             <ui:Label text="Objetivo inicial: completar 2 hojas guiadas en el tutorial." class="quest-caption" style="-unity-text-align: middle-center;"/>

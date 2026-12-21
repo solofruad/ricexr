@@ -43,9 +43,11 @@ public static class DiseaseModelMigration
         }
         MigrateV2(pyriPaths, pyri);
         MigrateV2(rynchoPaths, ryncho);
-        ConfigureLevel("NEWPyriculariaTutorial", pyriPaths, catalog);
-        ConfigureLevel("NEWRynchoTutorial", rynchoPaths, catalog);
-        ConfigureLevel("Mixto", pyriPaths.Concat(rynchoPaths).ToArray(), catalog);
+        var pyriLevelPaths = WithoutHealthy(pyriPaths);
+        var rynchoLevelPaths = WithoutHealthy(rynchoPaths);
+        ConfigureLevel("NEWPyriculariaTutorial", pyriLevelPaths, catalog);
+        ConfigureLevel("NEWRynchoTutorial", rynchoLevelPaths, catalog);
+        ConfigureLevel("Mixto", pyriLevelPaths.Concat(rynchoLevelPaths).ToArray(), catalog);
         ConfigureLevel("TutorialGuiado", new[] { Root + "Prefabs/Leaves/Pyricularia/v2/3Pyri.prefab" }, catalog);
         ConfigureBaseSpawner(catalog);
         BuildSelector(catalog);
@@ -103,7 +105,7 @@ public static class DiseaseModelMigration
         if (!string.IsNullOrWhiteSpace(disease.id)) return;
         disease.id = id;
         disease.severities = values.Select(v => new DiseaseSeverity { value = v }).ToList();
-        disease.data.intro.severityBody = "Compara las lesiones de la hoja con las referencias. El 0 representa una hoja sana; diagnostica las hojas enfermas.";
+        disease.data.intro.severityBody = "Compara las lesiones de la hoja con las referencias y elige la severidad que mejor corresponda.";
         disease.data.intro.severityRows = Array.Empty<DiseaseIntroRow>();
         disease.data.severityEvolutionImage = null;
         EditorUtility.SetDirty(disease);
@@ -236,6 +238,12 @@ public static class DiseaseModelMigration
             finally { PrefabUtility.UnloadPrefabContents(contents); }
         }
     }
+
+    /// <summary>
+    /// Descarta las hojas de severidad 0 (sanas): no se diagnostican y no deben aparecer en ningún nivel.
+    /// </summary>
+    private static string[] WithoutHealthy(string[] paths) =>
+        paths.Where(p => SeverityOf(AssetDatabase.LoadAssetAtPath<GameObject>(p)) > 0).ToArray();
 
     private static void ConfigureLevel(string name, string[] paths, DiseaseCatalog catalog)
     {

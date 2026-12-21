@@ -49,7 +49,7 @@ public class TutorialPanelController : MonoBehaviour
 
     [Header("Mensajes (en orden de acto)")]
     [Tooltip("Un mensaje por acto guiado, en orden: tomar hoja, observar, revelar pista, diagnosticar, practica libre. " +
-             "El cuerpo de la practica libre admite el marcador {0}, que se sustituye por las hojas que faltan por diagnosticar.")]
+             "El cuerpo de la práctica libre admite el marcador {0}, que se sustituye por las hojas que faltan por diagnosticar.")]
     [SerializeField] private List<TutorialMessage> messages = new List<TutorialMessage>
     {
         new TutorialMessage

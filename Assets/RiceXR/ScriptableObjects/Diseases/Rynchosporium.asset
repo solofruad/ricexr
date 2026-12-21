@@ -40,8 +40,8 @@ MonoBehaviour:
       infoImage: {fileID: 0}
       infoNarrationLineId: DISEASE_INTRO_RYNCHOSPORIUM_INFO
       severityHeadline: "Observa hasta d\xF3nde avanz\xF3"
-      severityBody: Compara las lesiones de la hoja con las referencias. El 0 representa
-        una hoja sana; diagnostica las hojas enfermas.
+      severityBody: Compara las lesiones de la hoja con las referencias y elige la severidad
+        que mejor corresponda.
       severityRows: []
       severityNarrationLineId: DISEASE_INTRO_RYNCHOSPORIUM_SEVERITY
   severities:

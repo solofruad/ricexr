@@ -310,7 +310,7 @@ public class EndSessionController : MonoBehaviour
 
         // Si el jugador no escribio nada, usamos un nombre por defecto
         string nickname = nicknameInput != null ? nicknameInput.text.Trim() : "";
-        if (string.IsNullOrEmpty(nickname)) nickname = "Anonimo";
+        if (string.IsNullOrEmpty(nickname)) nickname = "Anónimo";
         _pendingResult.nickname = nickname;
 
         bool saved = SessionDataSaver.Instance != null && SessionDataSaver.Instance.SaveSession(_pendingResult);

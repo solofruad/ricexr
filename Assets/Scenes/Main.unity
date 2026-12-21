@@ -3025,7 +3025,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ad374a43a946e7d4496818c6b194809f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Oculus.Interaction::Oculus.Interaction.Input.ControllerButtonUsageActiveState
-  _controller: {fileID: 1934520194}
+  _controller: {fileID: 1753974753}
   _controllerButtonUsage: 64
 --- !u!4 &109535703
 Transform:
@@ -3967,12 +3967,6 @@ MonoBehaviour:
   smoothSpeed: 5
   lockYAxis: 1
   matchCameraUpVector: 0
---- !u!1 &449805859 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 7063079473500529561, guid: 5f3cc421b2d59c544b67afb9283fbba0,
-    type: 3}
-  m_PrefabInstance: {fileID: 552563270}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &471636107
 GameObject:
   m_ObjectHideFlags: 0
@@ -4810,6 +4804,36 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3586737872818003421, guid: 5f3cc421b2d59c544b67afb9283fbba0,
+        type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3586737872818003421, guid: 5f3cc421b2d59c544b67afb9283fbba0,
+        type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3586737872818003421, guid: 5f3cc421b2d59c544b67afb9283fbba0,
+        type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 776
+      objectReference: {fileID: 0}
+    - target: {fileID: 3586737872818003421, guid: 5f3cc421b2d59c544b67afb9283fbba0,
+        type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 67.59277
+      objectReference: {fileID: 0}
+    - target: {fileID: 3586737872818003421, guid: 5f3cc421b2d59c544b67afb9283fbba0,
+        type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 400
+      objectReference: {fileID: 0}
+    - target: {fileID: 3586737872818003421, guid: 5f3cc421b2d59c544b67afb9283fbba0,
+        type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -446.2036
+      objectReference: {fileID: 0}
     - target: {fileID: 3724177161538834532, guid: 5f3cc421b2d59c544b67afb9283fbba0,
         type: 3}
       propertyPath: m_AnchorMax.y
@@ -4965,6 +4989,11 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6126456014683592959, guid: 5f3cc421b2d59c544b67afb9283fbba0,
+        type: 3}
+      propertyPath: _size.y
+      value: 472.91998
+      objectReference: {fileID: 0}
     - target: {fileID: 6548745253208817150, guid: 5f3cc421b2d59c544b67afb9283fbba0,
         type: 3}
       propertyPath: m_AnchorMax.y
@@ -5054,6 +5083,36 @@ PrefabInstance:
         type: 3}
       propertyPath: m_AnchoredPosition.y
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7348711749930650356, guid: 5f3cc421b2d59c544b67afb9283fbba0,
+        type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7348711749930650356, guid: 5f3cc421b2d59c544b67afb9283fbba0,
+        type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7348711749930650356, guid: 5f3cc421b2d59c544b67afb9283fbba0,
+        type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 57.01
+      objectReference: {fileID: 0}
+    - target: {fileID: 7348711749930650356, guid: 5f3cc421b2d59c544b67afb9283fbba0,
+        type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 27.93
+      objectReference: {fileID: 0}
+    - target: {fileID: 7348711749930650356, guid: 5f3cc421b2d59c544b67afb9283fbba0,
+        type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 388
+      objectReference: {fileID: 0}
+    - target: {fileID: 7348711749930650356, guid: 5f3cc421b2d59c544b67afb9283fbba0,
+        type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -33.796387
       objectReference: {fileID: 0}
     - target: {fileID: 7817485683120088949, guid: 5f3cc421b2d59c544b67afb9283fbba0,
         type: 3}
@@ -6854,7 +6913,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b14164f8f23faae4293baeb84485b3d6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Oculus.Interaction::Oculus.Interaction.Input.HandRef
-  _hand: {fileID: 1934520197}
+  _hand: {fileID: 1900521403}
 --- !u!4 &1140992854
 Transform:
   m_ObjectHideFlags: 0
@@ -7208,7 +7267,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bffe606b408599b4fad696ddc889a943, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Oculus.Interaction::Oculus.Interaction.PoseDetection.TransformFeatureStateProvider
-  _hand: {fileID: 1934520197}
+  _hand: {fileID: 1900521403}
   _hmd: {fileID: 1934520196}
   _trackingToWorldTransformer: {fileID: 1934520195}
   _disableProactiveEvaluation: 0
@@ -7224,7 +7283,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b942c16a6d6a4edaad7c18c7d5762cdf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Oculus.Interaction::Oculus.Interaction.PoseDetection.FingerFeatureStateProvider
-  _hand: {fileID: 1934520197}
+  _hand: {fileID: 1900521403}
   _fingerStateThresholds:
   - Finger: 0
     StateThresholds: {fileID: 11400000, guid: 8b470e0c4b48d474c9a42d7f661d48c7, type: 2}
@@ -7873,6 +7932,18 @@ MonoBehaviour:
   smoothSpeed: 5
   lockYAxis: 1
   matchCameraUpVector: 0
+--- !u!114 &1753974753 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8344095191241823597, guid: 0a7d2469f24041c4284c66706f84c45e,
+    type: 3}
+  m_PrefabInstance: {fileID: 1934520190}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bf7605932bc514945adb3803a0be2ed9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1757377365
 GameObject:
   m_ObjectHideFlags: 0
@@ -7955,18 +8026,6 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b14164f8f23faae4293baeb84485b3d6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &1852683953 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2015559268747789107, guid: 5f3cc421b2d59c544b67afb9283fbba0,
-    type: 3}
-  m_PrefabInstance: {fileID: 552563270}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 842161fa0926ec64aa7c03dc47fc4a33, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
 --- !u!1 &1869468808
@@ -8237,6 +8296,18 @@ Transform:
   - {fileID: 1934520191}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1900521403 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8344095190877817560, guid: 0a7d2469f24041c4284c66706f84c45e,
+    type: 3}
+  m_PrefabInstance: {fileID: 1934520190}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c67033f580359c4581dff1ccffcca91, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1913070371
 GameObject:
   m_ObjectHideFlags: 0
@@ -8451,18 +8522,6 @@ MonoBehaviour:
   installationRoutineCheckpoint:
     _installationRoutineId: 2063f481-1b63-4eda-9ee8-a00df98536bc
     _installationVariants: []
---- !u!114 &1934520194 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 7031038556435041439, guid: 0a7d2469f24041c4284c66706f84c45e,
-    type: 3}
-  m_PrefabInstance: {fileID: 1934520190}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4ae60cfa43388e449a7518f36418f81c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &1934520195 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 1817200970410550060, guid: 0a7d2469f24041c4284c66706f84c45e,
@@ -8485,18 +8544,6 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2606bf2f0c914a7aba4390f29ba2eb6e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &1934520197 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 8769573077962662879, guid: 0a7d2469f24041c4284c66706f84c45e,
-    type: 3}
-  m_PrefabInstance: {fileID: 1934520190}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5c67033f580359c4581dff1ccffcca91, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
 --- !u!1 &1939426419

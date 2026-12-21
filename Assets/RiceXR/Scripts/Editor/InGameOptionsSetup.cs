@@ -9,8 +9,8 @@ using UnityEngine.SceneManagement;
 /// <summary>
 /// Monta en la escena activa el grafo de IActiveState que alimenta a InGameOptionsOpener:
 ///   - Gesto: palma izquierda hacia arriba + mano abierta, y NO palma hacia la cara
-///     (Meta reserva palma hacia la cara + pinch para el menu universal).
-///   - Boton de menu (☰) del mando izquierdo.
+///     (Meta reserva palma hacia la cara + pinch para el menú universal).
+///   - Botón de menú (☰) del mando izquierdo.
 ///
 /// Crea el GameObject "InGameOptionsOpener" con sus hijos, los proveedores de estado de
 /// dedos y de transform de la mano izquierda, y cablea todas las referencias por
@@ -56,7 +56,7 @@ public static class InGameOptionsSetup
         Hand leftHand = FindLeft(FindInScene<Hand>(scene), out SerializedObject handSource);
         if (leftHand == null)
         {
-            Debug.LogError($"{LogPrefix} No se encontro la mano izquierda del Interaction SDK " +
+            Debug.LogError($"{LogPrefix} No se encontró la mano izquierda del Interaction SDK " +
                            "(Hand con handedness Left) en la escena activa. Abortado.");
             return;
         }
@@ -64,7 +64,7 @@ public static class InGameOptionsSetup
         Controller leftController = FindLeft(FindInScene<Controller>(scene), out _);
         if (leftController == null)
         {
-            Debug.LogError($"{LogPrefix} No se encontro el mando izquierdo del Interaction SDK " +
+            Debug.LogError($"{LogPrefix} No se encontró el mando izquierdo del Interaction SDK " +
                            "(Controller con handedness Left) en la escena activa. Abortado.");
             return;
         }
@@ -72,14 +72,14 @@ public static class InGameOptionsSetup
         Hmd hmd = FirstOrNull(FindInScene<Hmd>(scene));
         if (hmd == null)
         {
-            Debug.LogError($"{LogPrefix} No se encontro un Hmd del Interaction SDK en la escena. Abortado.");
+            Debug.LogError($"{LogPrefix} No se encontró un Hmd del Interaction SDK en la escena. Abortado.");
             return;
         }
 
         Object trackingToWorld = ResolveTrackingToWorld(handSource, scene);
         if (trackingToWorld == null)
         {
-            Debug.LogError($"{LogPrefix} No se encontro un ITrackingToWorldTransformer " +
+            Debug.LogError($"{LogPrefix} No se encontró un ITrackingToWorldTransformer " +
                            "(TransformTrackingToWorldTransformer) en la escena. Abortado.");
             return;
         }
@@ -92,7 +92,7 @@ public static class InGameOptionsSetup
             fingerThresholds == null || transformThresholds == null)
         {
             Debug.LogError($"{LogPrefix} Faltan assets del Interaction SDK (formas o umbrales por " +
-                           "defecto). Verificar que el paquete com.meta.xr.sdk.interaction este importado. Abortado.");
+                           "defecto). Verificar que el paquete com.meta.xr.sdk.interaction esté importado. Abortado.");
             return;
         }
 
@@ -151,7 +151,7 @@ public static class InGameOptionsSetup
         OptionsController options = FirstOrNull(FindInScene<OptionsController>(scene));
         if (options == null)
             Debug.LogWarning($"{LogPrefix} No hay un OptionsController en la escena: " +
-                             "InGameOptionsOpener no podra abrir ningun panel.");
+                             "InGameOptionsOpener no podrá abrir ningún panel.");
 
         SetObject(opener, "optionsController", options);
         SetObject(opener, "openGestureSource", gesture);
