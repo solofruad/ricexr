@@ -342,6 +342,10 @@
     border-left-width: 3px;
 }
 
+.quest-button.ray-hover {
+    background-color: rgb(24, 122, 242);
+}
+
 .quest-button.poke-pressed {
     background-color: rgb(0, 78, 176);
     border-top-width: 3px;
@@ -641,6 +645,18 @@
     border-width: 2px;
     border-color: rgba(78, 181, 255, 0.72);
     overflow: hidden;
+}
+
+.quest-wave-root--hover {
+    background-color: rgba(0, 100, 224, 0.22);
+    border-width: 4px;
+    border-color: rgba(150, 218, 255, 0.98);
+}
+
+.quest-wave-root--selecting {
+    background-color: rgba(0, 100, 224, 0.34);
+    border-width: 4px;
+    border-color: var(--quest-text);
 }
 
 .quest-wave-loading {

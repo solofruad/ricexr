@@ -5,6 +5,7 @@ using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UIElements;
 using PokeInteractable = Oculus.Interaction.PokeInteractable;
+using RayInteractable = Oculus.Interaction.RayInteractable;
 
 /// <summary>
 /// PRESENTACION DE LA ENFERMEDAD, EN TRES PANELES
@@ -94,6 +95,7 @@ public class DiseaseIntroController : MonoBehaviour
 
     private VisualElement _continueButtonRoot;
     private PokeInteractable _continuePokeInteractable;
+    private RayInteractable _continueRayInteractable;
     private Tween _buttonFadeTween;
     private Coroutine _sequenceRoutine;
 
@@ -511,6 +513,16 @@ public class DiseaseIntroController : MonoBehaviour
                     : null;
         }
 
+        if (_continueRayInteractable == null)
+        {
+            _continueRayInteractable = continueButtonRoot != null
+                ? continueButtonRoot.GetComponentInChildren<RayInteractable>(true)
+                    ?? continueButtonRoot.GetComponentInParent<RayInteractable>(true)
+                : continueButtonDocument != null
+                    ? continueButtonDocument.GetComponentInParent<RayInteractable>(true)
+                    : null;
+        }
+
         if (_continueButtonRoot != null || continueButtonDocument == null) return;
 
         // El rootVisualElement solo existe si el GameObject esta activo, por eso
@@ -529,6 +541,8 @@ public class DiseaseIntroController : MonoBehaviour
     {
         if (_continuePokeInteractable != null)
             _continuePokeInteractable.enabled = enabled;
+        if (_continueRayInteractable != null)
+            _continueRayInteractable.enabled = enabled;
     }
 
     private IEnumerator WaitWhileUnpaused(float duration)

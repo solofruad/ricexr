@@ -5,6 +5,7 @@ using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UIElements;
 using PokeInteractable = Oculus.Interaction.PokeInteractable;
+using RayInteractable = Oculus.Interaction.RayInteractable;
 
 /// <summary>
 /// Un panel de la introducción. Se configuran desde el Inspector, en orden.
@@ -86,6 +87,7 @@ public class SessionIntroController : MonoBehaviour
     private readonly List<VisualElement> _stepRoots = new List<VisualElement>();
     private VisualElement _readyButtonRoot;
     private PokeInteractable _readyPokeInteractable;
+    private RayInteractable _readyRayInteractable;
     private readonly List<Tween> _revealTweens = new List<Tween>();
 
     private bool _sequenceRunning;
@@ -446,12 +448,16 @@ public class SessionIntroController : MonoBehaviour
         _readyButtonRoot = readyButtonDocument?.rootVisualElement?.Q<VisualElement>(readyButtonElementName);
         if (_readyPokeInteractable == null && readyButtonDocument != null)
             _readyPokeInteractable = readyButtonDocument.GetComponentInParent<PokeInteractable>(true);
+        if (_readyRayInteractable == null && readyButtonDocument != null)
+            _readyRayInteractable = readyButtonDocument.GetComponentInParent<RayInteractable>(true);
     }
 
     private void SetPokeInteractableEnabled(bool enabled)
     {
         if (_readyPokeInteractable != null)
             _readyPokeInteractable.enabled = enabled;
+        if (_readyRayInteractable != null)
+            _readyRayInteractable.enabled = enabled;
     }
 
     private IEnumerator WaitWhileUnpaused(float duration)

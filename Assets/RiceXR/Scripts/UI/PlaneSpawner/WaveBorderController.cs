@@ -21,7 +21,11 @@ public class LoadingWaveController : MonoBehaviour
     [Header("Eventos de UI")]
     [SerializeField] private UnityEvent OnLoadComplete;
 
+    private const string HoverClass = "quest-wave-root--hover";
+    private const string SelectingClass = "quest-wave-root--selecting";
+
     // Referencias de UI Toolkit
+    private VisualElement rootElement;
     private VisualElement loadingBar;
     private VisualElement[] waves;
     
@@ -29,6 +33,8 @@ public class LoadingWaveController : MonoBehaviour
     private float currentProgress = 0f;
     private float globalWavesOpacity = 1f;
     private float barOpacity = 1f;
+    private int _activeHovers;
+    private int _activeSelections;
 
     // Referencias a los Tweens para controlarlos
     private Tween progressTween;
@@ -43,6 +49,7 @@ public class LoadingWaveController : MonoBehaviour
 
         var root = uiDocument.rootVisualElement;
 
+        rootElement = root.Q<VisualElement>("root");
         loadingBar = root.Q<VisualElement>("LoadingBar");
         
         waves = new VisualElement[3];
@@ -50,9 +57,20 @@ public class LoadingWaveController : MonoBehaviour
         waves[1] = root.Q<VisualElement>("Wave2");
         waves[2] = root.Q<VisualElement>("Wave3");
 
+        _activeHovers = 0;
+        _activeSelections = 0;
+        if (rootElement != null)
+        {
+            rootElement.RemoveFromClassList(HoverClass);
+            rootElement.RemoveFromClassList(SelectingClass);
+        }
+
         // Valores iniciales
-        loadingBar.style.width = Length.Percent(0);
-        loadingBar.style.opacity = 1f;
+        if (loadingBar != null)
+        {
+            loadingBar.style.width = Length.Percent(0);
+            loadingBar.style.opacity = 1f;
+        }
 
         StartWavesAnimation();
     }
@@ -85,15 +103,35 @@ public class LoadingWaveController : MonoBehaviour
 
             }, 1f, waveCycleDuration)
             .SetEase(Ease.Linear) // Lineal para que el bucle sea perfecto
-            .SetLoops(-1, LoopType.Restart); // Bucle infinito que se reinicia al llegar a 1
+            .SetLoops(-1, LoopType.Restart) // Bucle infinito que se reinicia al llegar a 1
+            .SetLink(gameObject, LinkBehaviour.KillOnDisable);
 
             // ADELANTAMOS LA ANIMACIÓN: Esto genera el efecto de estela desfasada
             waveTweens[i].Goto(waveCycleDuration * startOffsets[i], true);
         }
     }
 
+    public void OnHoverEnter()
+    {
+        _activeHovers++;
+        rootElement?.AddToClassList(HoverClass);
+    }
+
+    public void OnHoverExit()
+    {
+        _activeHovers = Mathf.Max(0, _activeHovers - 1);
+        if (_activeHovers == 0)
+            rootElement?.RemoveFromClassList(HoverClass);
+    }
+
     public void StartLoading()
     {
+        _activeSelections++;
+        if (_activeSelections > 1) return;
+
+        rootElement?.AddToClassList(SelectingClass);
+        if (loadingBar == null) return;
+
         // 1. Interrumpir transiciones previas
         progressTween?.Kill();
         barFadeTween?.Kill();
@@ -113,6 +151,7 @@ public class LoadingWaveController : MonoBehaviour
             loadingBar.style.width = Length.Percent(x);
         }, 100f, timeRemaining)
         .SetEase(Ease.Linear)
+        .SetLink(gameObject, LinkBehaviour.KillOnDisable)
         .OnComplete(() => 
         {
             // === LA SEÑAL ===
@@ -121,11 +160,18 @@ public class LoadingWaveController : MonoBehaviour
         });
 
         // 5. Ocultar olas suavemente
-        wavesFadeTween = DOTween.To(() => globalWavesOpacity, x => globalWavesOpacity = x, 0f, fadeDuration);
+        wavesFadeTween = DOTween.To(() => globalWavesOpacity, x => globalWavesOpacity = x, 0f, fadeDuration)
+            .SetLink(gameObject, LinkBehaviour.KillOnDisable);
     }
 
     public void ResetLoading()
     {
+        _activeSelections = Mathf.Max(0, _activeSelections - 1);
+        if (_activeSelections > 0) return;
+
+        rootElement?.RemoveFromClassList(SelectingClass);
+        if (loadingBar == null) return;
+
         // 1. Detener el crecimiento y evitar que se dispare el OnComplete
         progressTween?.Kill();
         barFadeTween?.Kill();
@@ -136,7 +182,9 @@ public class LoadingWaveController : MonoBehaviour
         {
             barOpacity = x;
             loadingBar.style.opacity = x;
-        }, 0f, fadeDuration).OnComplete(() =>
+        }, 0f, fadeDuration)
+        .SetLink(gameObject, LinkBehaviour.KillOnDisable)
+        .OnComplete(() =>
         {
             // 3. Reiniciar tamaño de forma invisible
             currentProgress = 0f;
@@ -144,11 +192,20 @@ public class LoadingWaveController : MonoBehaviour
         });
 
         // 4. Mostrar olas de nuevo
-        wavesFadeTween = DOTween.To(() => globalWavesOpacity, x => globalWavesOpacity = x, 1f, fadeDuration);
+        wavesFadeTween = DOTween.To(() => globalWavesOpacity, x => globalWavesOpacity = x, 1f, fadeDuration)
+            .SetLink(gameObject, LinkBehaviour.KillOnDisable);
     }
 
     private void OnDisable()
     {
+        _activeHovers = 0;
+        _activeSelections = 0;
+        if (rootElement != null)
+        {
+            rootElement.RemoveFromClassList(HoverClass);
+            rootElement.RemoveFromClassList(SelectingClass);
+        }
+
         // Limpieza de seguridad: Si se apaga el GameObject, matamos todos los tweens para liberar memoria
         progressTween?.Kill();
         barFadeTween?.Kill();

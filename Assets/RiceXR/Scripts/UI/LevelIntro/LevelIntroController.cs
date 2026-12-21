@@ -5,6 +5,7 @@ using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UIElements;
 using PokeInteractable = Oculus.Interaction.PokeInteractable;
+using RayInteractable = Oculus.Interaction.RayInteractable;
 
 // ─── Tipos de miniguía disponibles ───────────────────────────────────────────
 
@@ -137,6 +138,7 @@ public class LevelIntroController : MonoBehaviour
     private VisualElement _miniGuideNextLevelRoot;
     private VisualElement _miniGuideFinalLevelRoot;
     private PokeInteractable _continuePokeInteractable;
+    private RayInteractable _continueRayInteractable;
 
     // ── Tweens ────────────────────────────────────────────────────────────────
 
@@ -371,6 +373,8 @@ public class LevelIntroController : MonoBehaviour
 
         if (_continuePokeInteractable == null && continueButtonDocument != null)
             _continuePokeInteractable = continueButtonDocument.GetComponentInParent<PokeInteractable>(true);
+        if (_continueRayInteractable == null && continueButtonDocument != null)
+            _continueRayInteractable = continueButtonDocument.GetComponentInParent<RayInteractable>(true);
 
         _miniGuideTutorialRoot  = miniGuideTutorialDocument ?.rootVisualElement?.Q<VisualElement>(miniGuideTutorialRootName);
         _miniGuideNextLevelRoot = miniGuideNextLevelDocument?.rootVisualElement?.Q<VisualElement>(miniGuideNextLevelRootName);
@@ -792,6 +796,8 @@ public class LevelIntroController : MonoBehaviour
     {
         if (_continuePokeInteractable != null)
             _continuePokeInteractable.enabled = enabled;
+        if (_continueRayInteractable != null)
+            _continueRayInteractable.enabled = enabled;
     }
 
     private void StopDelayRoutine(ref Coroutine routine)

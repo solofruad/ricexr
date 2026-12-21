@@ -7,43 +7,56 @@ using UnityEngine.UIElements;
 /// FEEDBACK DE HOVER Y PULSACION PARA BOTONES DE UI TOOLKIT
 ///
 /// Los botones del proyecto son un VisualElement dibujado por un UIDocument y un
-/// PokeInteractable del Interaction SDK que recibe el toque. Como UI Toolkit solo
-/// dibuja, el boton no sabe si el dedo se acerca o lo pulsa. Este componente lee el
-/// estado del PokeInteractable y lo traslada al elemento:
-/// - Hover: clase USS <c>poke-hover</c> y un progreso de acercamiento (0 al entrar en
-///   hover, 1 sobre la superficie) que encoge un poco el boton y refuerza su borde.
-/// - Select: clase USS <c>poke-pressed</c> y el boton hundido del todo.
-/// - Normal: se retiran las clases y los estilos en linea.
+/// PokeInteractable y/o RayInteractable del Interaction SDK que reciben la entrada.
+/// Como UI Toolkit solo dibuja, el botón no sabe si el dedo se acerca, el rayo lo
+/// apunta o se pulsa. Este componente lee el estado de los interactables y lo
+/// traslada al elemento:
+/// - Hover por toque: clase USS <c>poke-hover</c> y progreso de acercamiento (0 al
+///   entrar en hover, 1 sobre la superficie) que encoge el botón y refuerza su borde.
+/// - Hover por rayo: clases USS <c>poke-hover</c> y <c>ray-hover</c>, ligera
+///   expansión y borde resaltado constante.
+/// - Select: clase USS <c>poke-pressed</c> y el botón hundido del todo.
+/// - Normal: se retiran las clases y los estilos en línea.
 ///
-/// El sonido de hover y de pulsacion es opcional: sin AudioSource o sin clip no se
+/// El sonido de hover y de pulsación es opcional: sin AudioSource o sin clip no se
 /// reproduce nada. Las clases viven en RiceXRUI.uss junto a <c>quest-button</c>.
 /// </summary>
 [DisallowMultipleComponent]
 public class PokeButtonFeedback : MonoBehaviour
 {
     private const string HoverClass = "poke-hover";
+    private const string RayHoverClass = "ray-hover";
     private const string PressedClass = "poke-pressed";
 
     [Header("Referencias")]
-    [Tooltip("PokeInteractable que recibe el toque de este boton.")]
+    [Tooltip("PokeInteractable que recibe el toque de este botón.")]
     [SerializeField] private PokeInteractable interactable;
 
-    [Tooltip("UIDocument que dibuja el boton.")]
+    [Tooltip("RayInteractable opcional que recibe el rayo de este botón.")]
+    [SerializeField] private RayInteractable rayInteractable;
+
+    [Tooltip("UIDocument que dibuja el botón.")]
     [SerializeField] private UIDocument document;
 
-    [Tooltip("Nombre del VisualElement del boton dentro del UXML.")]
+    [Tooltip("Nombre del VisualElement del botón dentro del UXML.")]
     [SerializeField] private string buttonElementName = "intro-continue-button";
 
     [Header("Escala")]
-    [Tooltip("Escala del boton al llegar a la superficie en hover.")]
+    [Tooltip("Escala del botón al llegar a la superficie en hover por toque.")]
     [Range(0.5f, 1f)] [SerializeField] private float hoverMinScale = 0.94f;
 
-    [Tooltip("Escala del boton mientras esta pulsado.")]
+    [Tooltip("Escala del botón al apuntarlo con rayo.")]
+    [Range(0.5f, 1.15f)] [SerializeField] private float rayHoverScale = 1.04f;
+
+    [Tooltip("Escala del botón mientras está pulsado.")]
     [Range(0.5f, 1f)] [SerializeField] private float pressedScale = 0.9f;
 
     [Header("Borde")]
     [Tooltip("Color del borde resaltado; su alfa crece con el acercamiento.")]
     [SerializeField] private Color highlightColor = new Color(1f, 1f, 1f, 0.9f);
+
+    [Tooltip("Alfa del borde resaltado al apuntar con rayo.")]
+    [Range(0f, 1f)] [SerializeField] private float rayHoverBorderAlpha = 0.85f;
 
     [Header("Audio (opcional)")]
     [SerializeField] private AudioSource audioSource;
@@ -58,15 +71,21 @@ public class PokeButtonFeedback : MonoBehaviour
 
     private void OnEnable()
     {
-        if (interactable == null) return;
+        if (rayInteractable == null)
+            rayInteractable = GetComponent<RayInteractable>();
 
-        interactable.WhenStateChanged += HandleStateChanged;
-        ApplyState(interactable.State, false);
+        if (interactable == null && rayInteractable == null) return;
+
+        if (interactable != null) interactable.WhenStateChanged += HandleStateChanged;
+        if (rayInteractable != null) rayInteractable.WhenStateChanged += HandleStateChanged;
+
+        ApplyState(ResolveCombinedState(), false);
     }
 
     private void OnDisable()
     {
         if (interactable != null) interactable.WhenStateChanged -= HandleStateChanged;
+        if (rayInteractable != null) rayInteractable.WhenStateChanged -= HandleStateChanged;
 
         _state = InteractableState.Normal;
         ClearVisuals();
@@ -74,16 +93,38 @@ public class PokeButtonFeedback : MonoBehaviour
 
     private void Update()
     {
-        if (_state != InteractableState.Hover || !EnsureButton()) return;
+        if (_state != InteractableState.Hover || !IsPokeHovering() || !EnsureButton()) return;
 
-        ApplyApproach(ComputeApproachProgress());
+        ApplyPokeApproach();
     }
 
     // ─── Estado ───────────────────────────────────────────────────────────────
 
     private void HandleStateChanged(InteractableStateChangeArgs args)
     {
-        ApplyState(args.NewState, true);
+        ApplyState(ResolveCombinedState(), true);
+    }
+
+    private InteractableState ResolveCombinedState()
+    {
+        if ((interactable != null && interactable.State == InteractableState.Select) ||
+            (rayInteractable != null && rayInteractable.State == InteractableState.Select))
+            return InteractableState.Select;
+
+        if (IsPokeHovering() || IsRayHovering())
+            return InteractableState.Hover;
+
+        return InteractableState.Normal;
+    }
+
+    private bool IsPokeHovering()
+    {
+        return interactable != null && interactable.State == InteractableState.Hover;
+    }
+
+    private bool IsRayHovering()
+    {
+        return rayInteractable != null && rayInteractable.State == InteractableState.Hover;
     }
 
     private void ApplyState(InteractableState state, bool playSounds)
@@ -94,7 +135,7 @@ public class PokeButtonFeedback : MonoBehaviour
         if (playSounds)
         {
             if (state == InteractableState.Hover && previous == InteractableState.Normal) Play(hoverClip);
-            else if (state == InteractableState.Select) Play(pressClip);
+            else if (state == InteractableState.Select && previous != InteractableState.Select) Play(pressClip);
         }
 
         if (!EnsureButton()) return;
@@ -103,6 +144,7 @@ public class PokeButtonFeedback : MonoBehaviour
         {
             case InteractableState.Select:
                 _button.RemoveFromClassList(HoverClass);
+                _button.RemoveFromClassList(RayHoverClass);
                 _button.AddToClassList(PressedClass);
                 SetScale(pressedScale);
                 SetBorderAlpha(1f);
@@ -111,7 +153,17 @@ public class PokeButtonFeedback : MonoBehaviour
             case InteractableState.Hover:
                 _button.RemoveFromClassList(PressedClass);
                 _button.AddToClassList(HoverClass);
-                ApplyApproach(ComputeApproachProgress());
+                if (IsPokeHovering())
+                {
+                    _button.RemoveFromClassList(RayHoverClass);
+                    ApplyPokeApproach();
+                }
+                else
+                {
+                    _button.AddToClassList(RayHoverClass);
+                    SetScale(rayHoverScale);
+                    SetBorderAlpha(rayHoverBorderAlpha);
+                }
                 break;
 
             default:
@@ -144,10 +196,11 @@ public class PokeButtonFeedback : MonoBehaviour
         return best;
     }
 
-    private void ApplyApproach(float progress)
+    private void ApplyPokeApproach()
     {
+        float progress = ComputeApproachProgress();
         SetScale(Mathf.Lerp(1f, hoverMinScale, progress));
-        SetBorderAlpha(progress);
+        SetBorderAlpha(IsRayHovering() ? Mathf.Max(progress, rayHoverBorderAlpha) : progress);
     }
 
     // ─── Estilos ──────────────────────────────────────────────────────────────
@@ -176,6 +229,7 @@ public class PokeButtonFeedback : MonoBehaviour
         if (_button == null) return;
 
         _button.RemoveFromClassList(HoverClass);
+        _button.RemoveFromClassList(RayHoverClass);
         _button.RemoveFromClassList(PressedClass);
         _button.style.scale = StyleKeyword.Null;
         _button.style.borderTopColor = StyleKeyword.Null;
