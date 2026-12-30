@@ -1,0 +1,18 @@
+{
+  "logo": "assets/logo-unillanos.png",
+  "sistema": "Rice XR",
+  "titulo": "Manual Técnico",
+  "subtitulo": "Diagnóstico de enfermedades del arroz en realidad mixta",
+  "institucion": "Universidad de los Llanos",
+  "programa": "Ingeniería de Sistemas",
+  "proyecto": "Desarrollo de un prototipo de aplicación de Realidad Aumentada en dispositivos móviles y gafas para el manejo de enfermedades en el cultivo de arroz.",
+  "autores": [
+    "Daniel Felipe Villegas Reyes",
+    "Miguel Angel Traslaviña Rodriguez"
+  ],
+  "director": "Néstor Eduardo Suat Rojas",
+  "codirectora": "Lauren Genith Isaza Domínguez",
+  "version": "1.0",
+  "fecha": "Diciembre de 2026",
+  "pagina": "carta"
+}

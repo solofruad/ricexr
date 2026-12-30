@@ -1,0 +1,757 @@
+{
+  "imagenes": {
+    "01-menu-principal.png": {
+      "cajas": [
+        {
+          "caja": [
+            15,
+            110,
+            243,
+            81
+          ],
+          "etiqueta": "Botón Iniciar"
+        },
+        {
+          "caja": [
+            268,
+            110,
+            272,
+            81
+          ],
+          "etiqueta": "Botón Iniciar (Omitir selección de planos)"
+        },
+        {
+          "caja": [
+            550,
+            110,
+            178,
+            81
+          ],
+          "etiqueta": "Botón Opciones"
+        },
+        {
+          "caja": [
+            15,
+            206,
+            714,
+            246
+          ],
+          "etiqueta": "Panel inferior de clasificación"
+        }
+      ]
+    },
+    "02-plano-azul.png": {
+      "cajas": [
+        {
+          "caja": [
+            32,
+            34,
+            537,
+            326
+          ],
+          "etiqueta": "Cartel flotante de indicación"
+        },
+        {
+          "caja": [
+            98,
+            402,
+            368,
+            158
+          ],
+          "etiqueta": "Plano azul interactivo sobre la superficie"
+        }
+      ]
+    },
+    "03-terreno-isla.png": {
+      "cajas": [
+        {
+          "caja": [
+            35,
+            28,
+            362,
+            222
+          ],
+          "etiqueta": "Hojas de arroz crecidas"
+        },
+        {
+          "caja": [
+            15,
+            255,
+            382,
+            134
+          ],
+          "etiqueta": "Isla de pasto y roca"
+        }
+      ]
+    },
+    "05-mensaje-tutorial.png": {
+      "cajas": [
+        {
+          "caja": [
+            84,
+            34,
+            384,
+            144
+          ],
+          "etiqueta": "Panel flotante del tutorial"
+        },
+        {
+          "caja": [
+            476,
+            290,
+            158,
+            128
+          ],
+          "etiqueta": "Marcador de pista sobre la hoja"
+        },
+        {
+          "caja": [
+            515,
+            430,
+            115,
+            380
+          ],
+          "etiqueta": "Hoja de arroz agarrada con manchas"
+        }
+      ]
+    },
+    "06-diagnostico-enfermedad.png": {
+      "cajas": [
+        {
+          "caja": [
+            14,
+            30,
+            302,
+            62
+          ],
+          "etiqueta": "Encabezado e indicación"
+        },
+        {
+          "caja": [
+            15,
+            97,
+            308,
+            88
+          ],
+          "etiqueta": "Botones de enfermedad"
+        },
+        {
+          "caja": [
+            20,
+            355,
+            148,
+            22
+          ],
+          "etiqueta": "Aviso del paso siguiente"
+        }
+      ]
+    },
+    "07-diagnostico-severidad.png": {
+      "cajas": [
+        {
+          "caja": [
+            15,
+            72,
+            196,
+            20
+          ],
+          "etiqueta": "Enfermedad elegida"
+        },
+        {
+          "caja": [
+            18,
+            97,
+            327,
+            165
+          ],
+          "etiqueta": "Cuadrícula de severidad del 1 al 9"
+        },
+        {
+          "caja": [
+            26,
+            338,
+            164,
+            62
+          ],
+          "etiqueta": "Botón Cambiar enfermedad"
+        },
+        {
+          "caja": [
+            194,
+            338,
+            146,
+            62
+          ],
+          "pos_circulo": "tr",
+          "etiqueta": "Botón Confirmar"
+        }
+      ]
+    },
+    "09-ficha-consulta.png": {
+      "diametro": 34,
+      "cajas": [
+        {
+          "caja": [
+            18,
+            16,
+            244,
+            274
+          ],
+          "etiqueta": "Carrusel de fotos reales"
+        },
+        {
+          "caja": [
+            274,
+            32,
+            175,
+            48
+          ],
+          "etiqueta": "Nombre común y científico"
+        },
+        {
+          "caja": [
+            274,
+            92,
+            268,
+            34
+          ],
+          "etiqueta": "Descripción corta de síntomas"
+        },
+        {
+          "caja": [
+            274,
+            154,
+            284,
+            126
+          ],
+          "etiqueta": "Escala visual de avance"
+        }
+      ]
+    },
+    "10-feedback-acierto.png": {
+      "cajas": [
+        {
+          "caja": [
+            72,
+            164,
+            222,
+            56
+          ],
+          "etiqueta": "Confirmación visual ¡Correcto!"
+        },
+        {
+          "caja": [
+            72,
+            236,
+            222,
+            26
+          ],
+          "etiqueta": "Progreso del nivel actual"
+        }
+      ]
+    },
+    "11-opciones.png": {
+      "diametro": 38,
+      "cajas": [
+        {
+          "caja": [
+            18,
+            68,
+            212,
+            280
+          ],
+          "etiqueta": "Ajustes de flujo y narración"
+        },
+        {
+          "caja": [
+            18,
+            368,
+            210,
+            56
+          ],
+          "etiqueta": "Botón Regresar al menú"
+        }
+      ]
+    },
+    "12-gesto-opciones.png": {
+      "diametro": 42,
+      "cajas": [
+        {
+          "caja": [
+            22,
+            10,
+            428,
+            646
+          ],
+          "etiqueta": "Panel de opciones desplegado en partida"
+        },
+        {
+          "caja": [
+            94,
+            656,
+            152,
+            168
+          ],
+          "etiqueta": "Mano izquierda con palma abierta hacia arriba"
+        }
+      ]
+    },
+    "13-panel-fin-sesion.png": {
+      "diametro": 44,
+      "cajas": [
+        {
+          "caja": [
+            24,
+            54,
+            574,
+            52
+          ],
+          "etiqueta": "Resumen de métricas"
+        },
+        {
+          "caja": [
+            12,
+            124,
+            598,
+            52
+          ],
+          "etiqueta": "Campo de apodo"
+        },
+        {
+          "caja": [
+            12,
+            196,
+            598,
+            54
+          ],
+          "etiqueta": "Botón CONTINUAR"
+        }
+      ]
+    },
+    "14-leaderboard.png": {
+      "cajas": [
+        {
+          "caja": [
+            18,
+            108,
+            726,
+            84
+          ],
+          "etiqueta": "Botones de acceso del menú principal"
+        },
+        {
+          "caja": [
+            30,
+            214,
+            682,
+            105
+          ],
+          "etiqueta": "Fila de partida registrada"
+        },
+        {
+          "caja": [
+            720,
+            208,
+            22,
+            242
+          ],
+          "pos_circulo": "tr",
+          "etiqueta": "Barra de desplazamiento vertical"
+        }
+      ]
+    },
+    "15-intro-sesion-bienvenida.png": {
+      "diametro": 38,
+      "cajas": [
+        {
+          "caja": [
+            36,
+            34,
+            48,
+            16
+          ],
+          "etiqueta": "Indicador de avance"
+        },
+        {
+          "caja": [
+            54,
+            102,
+            322,
+            72
+          ],
+          "etiqueta": "Mensaje de bienvenida y rol"
+        }
+      ]
+    },
+    "16-intro-sesion-pasos.png": {
+      "cajas": [
+        {
+          "caja": [
+            36,
+            40,
+            48,
+            14
+          ],
+          "etiqueta": "Indicador de avance"
+        },
+        {
+          "caja": [
+            36,
+            122,
+            246,
+            206
+          ],
+          "etiqueta": "Los tres pasos numerados"
+        },
+        {
+          "caja": [
+            296,
+            140,
+            128,
+            202
+          ],
+          "etiqueta": "Ilustración de agarre e inspección"
+        }
+      ]
+    },
+    "17-intro-sesion-listo.png": {
+      "diametro": 36,
+      "cajas": [
+        {
+          "caja": [
+            35,
+            32,
+            250,
+            92
+          ],
+          "etiqueta": "Indicador de cierre y aviso"
+        },
+        {
+          "caja": [
+            140,
+            152,
+            158,
+            52
+          ],
+          "etiqueta": "Botón Continuar"
+        }
+      ]
+    },
+    "18-panel-niveles.png": {
+      "cajas": [
+        {
+          "caja": [
+            28,
+            74,
+            138,
+            250
+          ],
+          "etiqueta": "Tarjeta del nivel activo"
+        },
+        {
+          "caja": [
+            172,
+            78,
+            412,
+            246
+          ],
+          "etiqueta": "Tarjetas de los niveles siguientes"
+        },
+        {
+          "caja": [
+            260,
+            330,
+            102,
+            80
+          ],
+          "etiqueta": "Botón CONTINUAR"
+        }
+      ]
+    },
+    "19-enfermedad-portada.png": {
+      "diametro": 36,
+      "cajas": [
+        {
+          "caja": [
+            32,
+            28,
+            124,
+            48
+          ],
+          "etiqueta": "Indicador de avance y categoría"
+        },
+        {
+          "caja": [
+            32,
+            86,
+            384,
+            96
+          ],
+          "etiqueta": "Nombre común, científico y resumen"
+        },
+        {
+          "caja": [
+            428,
+            54,
+            168,
+            160
+          ],
+          "etiqueta": "Fotografía real de referencia"
+        },
+        {
+          "caja": [
+            192,
+            240,
+            248,
+            84
+          ],
+          "etiqueta": "Botón CONTINUAR"
+        }
+      ]
+    },
+    "20-enfermedad-info.png": {
+      "cajas": [
+        {
+          "caja": [
+            38,
+            44,
+            398,
+            86
+          ],
+          "etiqueta": "Indicador de avance, título y subtítulo"
+        },
+        {
+          "caja": [
+            36,
+            140,
+            538,
+            122
+          ],
+          "etiqueta": "Tarjetas Causa, Propagación y Qué observar"
+        },
+        {
+          "caja": [
+            176,
+            312,
+            270,
+            92
+          ],
+          "etiqueta": "Botón CONTINUAR"
+        }
+      ]
+    },
+    "22-opciones-menu-principal.png": {
+      "diametro": 38,
+      "cajas": [
+        {
+          "caja": [
+            26,
+            74,
+            204,
+            62
+          ],
+          "etiqueta": "Interruptor Omitir intro"
+        },
+        {
+          "caja": [
+            26,
+            144,
+            204,
+            62
+          ],
+          "etiqueta": "Interruptor Omitir tutorial"
+        },
+        {
+          "caja": [
+            26,
+            214,
+            204,
+            62
+          ],
+          "etiqueta": "Interruptor Desactivar voces"
+        },
+        {
+          "caja": [
+            26,
+            288,
+            204,
+            54
+          ],
+          "etiqueta": "Control deslizante Velocidad de voz"
+        },
+        {
+          "caja": [
+            26,
+            364,
+            204,
+            58
+          ],
+          "etiqueta": "Botón Salir de la app"
+        }
+      ]
+    },
+    "24-tutorial-toma-hoja.png": {
+      "cajas": [
+        {
+          "caja": [
+            20,
+            12,
+            372,
+            146
+          ],
+          "etiqueta": "Panel flotante del tutorial"
+        },
+        {
+          "caja": [
+            42,
+            244,
+            328,
+            272
+          ],
+          "etiqueta": "Isla de terreno con hojas"
+        }
+      ]
+    },
+    "25-hoja-marcador-pista.png": {
+      "scale": 2,
+      "diametro": 44,
+      "cajas": [
+        {
+          "caja": [
+            18,
+            16,
+            290,
+            148
+          ],
+          "etiqueta": "Sección ENFERMEDAD de la pista"
+        },
+        {
+          "caja": [
+            24,
+            170,
+            270,
+            106
+          ],
+          "etiqueta": "Sección SEVERIDAD de la pista"
+        },
+        {
+          "caja": [
+            134,
+            320,
+            152,
+            436
+          ],
+          "etiqueta": "Hoja agarrada"
+        }
+      ]
+    },
+    "26-plano-azul-sesion-real.png": {
+      "scale": 1,
+      "cajas": [
+        {
+          "caja": [
+            5,
+            5,
+            1020,
+            245
+          ],
+          "etiqueta": "Cartel con flecha que señala el plano"
+        },
+        {
+          "caja": [
+            100,
+            262,
+            880,
+            435
+          ],
+          "etiqueta": "Plano azul con el ícono de mano"
+        }
+      ]
+    },
+    "27-opciones-mano-izquierda.jpg": {
+      "scale": 1,
+      "cajas": [
+        {
+          "caja": [
+            135,
+            5,
+            540,
+            945
+          ],
+          "etiqueta": "Panel de opciones en partida"
+        },
+        {
+          "caja": [
+            65,
+            945,
+            290,
+            395
+          ],
+          "etiqueta": "Mano izquierda"
+        }
+      ]
+    },
+    "34-mandos-quest.png": {
+      "scale": 1,
+      "diametro": 46,
+      "grosor": 5,
+      "cajas": [
+        {
+          "n": 1,
+          "caja": [
+            100,
+            180,
+            52,
+            46
+          ],
+          "pos_circulo": "bl",
+          "etiqueta": "Botón de menú (☰), mando izquierdo"
+        },
+        {
+          "n": 2,
+          "caja": [
+            200,
+            278,
+            52,
+            66
+          ],
+          "pos_circulo": "br",
+          "etiqueta": "Botón lateral de agarre (ambos mandos)"
+        },
+        {
+          "n": 3,
+          "caja": [
+            573,
+            180,
+            52,
+            46
+          ],
+          "pos_circulo": "br",
+          "etiqueta": "Botón de Meta (∞), mando derecho"
+        },
+        {
+          "n": 4,
+          "caja": [
+            758,
+            131,
+            50,
+            102
+          ],
+          "pos_circulo": "tl",
+          "etiqueta": "Gatillo (ambos mandos), vista lateral"
+        },
+        {
+          "n": 2,
+          "caja": [
+            854,
+            273,
+            92,
+            76
+          ],
+          "pos_circulo": "br",
+          "etiqueta": "Botón lateral de agarre, vista lateral"
+        }
+      ]
+    }
+  }
+}

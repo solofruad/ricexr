@@ -100,8 +100,16 @@ InitTestScene*.unity*
 UIElementsSchema
 
 # ── Artefactos específicos del proyecto (no versionar) ──────────────────
-# Documentación local sin versionar (manuales, notas de trabajo y contexto de agentes)
-/docs/
+# Documentación local sin versionar (notas de trabajo, respaldos y cachés de compilación)
+/docs/_local/manuales/node_modules/
+/docs/_local/manuales/diagramas/_render/
+/docs/_local/manuales/_respaldo/
+/docs/_local/manuales/_tmp_grid/
+/docs/_local/manuales/herramientas/__pycache__/
+/docs/_local/manuales/corregidos/
+/docs/_local/capturas_nuevas/
+/docs/_local/*.zip
+/docs/manuales/
 /AGENTS.md
 /ENFERMEDADES.md
 /NARRACION_PISTAS_FALTANTES.md
