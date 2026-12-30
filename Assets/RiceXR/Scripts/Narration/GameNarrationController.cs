@@ -131,6 +131,7 @@ public class GameNarrationController : MonoBehaviour
         GameEventBus.OnDiseaseIntroContinued += HandleDiseaseIntroContinued;
         GameEventBus.OnLevelSpawned += HandleLevelSpawned;
         GameEventBus.OnFlowStateChanged += HandleFlowStateChanged;
+        GameEventBus.OnRoomAvailabilityChanged += HandleRoomAvailabilityChanged;
         GameEventBus.OnLevelIntroStarted += HandleLevelIntroStarted;
         GameEventBus.OnTutorialStarted += HandleTutorialStarted;
         GameEventBus.OnTutorialCompleted += HandleTutorialCompleted;
@@ -157,6 +158,7 @@ public class GameNarrationController : MonoBehaviour
         GameEventBus.OnDiseaseIntroContinued -= HandleDiseaseIntroContinued;
         GameEventBus.OnLevelSpawned -= HandleLevelSpawned;
         GameEventBus.OnFlowStateChanged -= HandleFlowStateChanged;
+        GameEventBus.OnRoomAvailabilityChanged -= HandleRoomAvailabilityChanged;
         GameEventBus.OnLevelIntroStarted -= HandleLevelIntroStarted;
         GameEventBus.OnTutorialStarted -= HandleTutorialStarted;
         GameEventBus.OnTutorialCompleted -= HandleTutorialCompleted;
@@ -233,7 +235,22 @@ public class GameNarrationController : MonoBehaviour
         // Se difiere un frame a propósito: según el orden de suscripción al bus, este
         // evento puede llegar antes de que HandleStartFlowRequested haya reiniciado el
         // estado de sesión, y ese reinicio corta la narración en curso.
-        if (_selectPlaneRoutine != null) StopCoroutine(_selectPlaneRoutine);
+        RestartSelectPlaneRoutine();
+    }
+
+    /// <summary>
+    /// Sin habitación no hay superficies que elegir: se cancela la indicación pendiente y
+    /// se reprograma cuando la habitación aparece.
+    /// </summary>
+    private void HandleRoomAvailabilityChanged(bool available)
+    {
+        if (available) RestartSelectPlaneRoutine();
+        else StopSelectPlaneRoutine();
+    }
+
+    private void RestartSelectPlaneRoutine()
+    {
+        StopSelectPlaneRoutine();
         _selectPlaneRoutine = StartCoroutine(SpeakSelectPlaneNextFrame());
     }
 

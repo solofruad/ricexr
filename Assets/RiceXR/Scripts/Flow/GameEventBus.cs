@@ -57,6 +57,9 @@ public static class GameEventBus
     /// <summary>Emitido cuando la introducción termina (por el botón o porque se omitió).</summary>
     public static event Action OnSessionIntroCompleted;
 
+    /// <summary>Emitido en la selección de plano: false si no hay ninguna habitación disponible y true si aparece después de ese aviso.</summary>
+    public static event Action<bool> OnRoomAvailabilityChanged;
+
     /// <summary>Emitido cuando el usuario selecciona un plano MR. Incluye posición, rotación y escala.</summary>
     public static event Action<Vector3, Quaternion, Vector3> OnPlaneSelected;
 
@@ -177,6 +180,12 @@ public static class GameEventBus
     {
         Debug.Log("[GameEventBus] SessionIntroCompleted");
         OnSessionIntroCompleted?.Invoke();
+    }
+
+    public static void PublishRoomAvailabilityChanged(bool available)
+    {
+        Debug.Log($"[GameEventBus] RoomAvailabilityChanged → {available}");
+        OnRoomAvailabilityChanged?.Invoke(available);
     }
 
     public static void PublishPlaneSelected(Vector3 position, Quaternion rotation, Vector3 scale)
@@ -327,6 +336,7 @@ public static class GameEventBus
         OnSessionIntroStarted = null;
         OnSessionIntroPanelShown = null;
         OnSessionIntroCompleted = null;
+        OnRoomAvailabilityChanged = null;
         OnPlaneSelected = null;
         OnPlanesHidden = null;
         OnLevelIntroStarted = null;

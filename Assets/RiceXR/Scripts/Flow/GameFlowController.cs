@@ -52,6 +52,9 @@ public class GameFlowController : MonoBehaviour
     private int _flowSessionToken;
 
     private Coroutine _levelTransitionCoroutine;
+    private Coroutine _roomWaitCoroutine;
+
+    private const float RoomPollInterval = 0.5f;
 
     // ─────────────────────────────────────────────
     // Lifecycle
@@ -101,6 +104,7 @@ public class GameFlowController : MonoBehaviour
         GameEventBus.OnInGameOptionsToggled -= HandleInGameOptionsToggled;
 
         CancelLevelTransition();
+        CancelRoomWait();
     }
 
     // ─────────────────────────────────────────────
@@ -173,13 +177,52 @@ public class GameFlowController : MonoBehaviour
         Debug.Log("[GameFlow] Listo — esperando selección de plano.");
 
         // Spawnear los planos en el MixedReality
-        if (planeSpawner != null)
+        if (planeSpawner == null)
         {
-            MRUKRoom room = MRUK.Instance?.GetCurrentRoom();
-            if (room != null) planeSpawner.SpawnForRoom(room);
-            else Debug.LogWarning("[GameFlow] No se encontró room.");
+            Debug.LogWarning("[GameFlow] planeSpawner no asignado.");
+            return;
         }
-        else Debug.LogWarning("[GameFlow] planeSpawner no asignado.");
+
+        if (!TrySpawnPlanes())
+        {
+            Debug.LogWarning("[GameFlow] No se encontró room.");
+            GameEventBus.PublishRoomAvailabilityChanged(false);
+            _roomWaitCoroutine = StartCoroutine(WaitForRoom());
+        }
+    }
+
+    /// <summary>
+    /// Spawnea los planos sobre la habitación actual. Devuelve false si todavía no hay ninguna.
+    /// </summary>
+    private bool TrySpawnPlanes()
+    {
+        MRUKRoom room = MRUK.Instance?.GetCurrentRoom();
+        if (room == null) return false;
+
+        planeSpawner.SpawnForRoom(room);
+        return true;
+    }
+
+    /// <summary>
+    /// Consulta periódicamente la habitación mientras dure la selección de plano y, cuando
+    /// aparece, spawnea los planos. No avanza con las opciones en partida abiertas.
+    /// </summary>
+    private IEnumerator WaitForRoom()
+    {
+        var wait = new WaitForSeconds(RoomPollInterval);
+
+        while (CurrentState == FlowState.WaitingForPlaneSelection)
+        {
+            yield return wait;
+            if (_inGameOptionsOpen || CurrentState != FlowState.WaitingForPlaneSelection) continue;
+            if (!TrySpawnPlanes()) continue;
+
+            _roomWaitCoroutine = null;
+            GameEventBus.PublishRoomAvailabilityChanged(true);
+            yield break;
+        }
+
+        _roomWaitCoroutine = null;
     }
 
     /// <summary>
@@ -482,6 +525,7 @@ public class GameFlowController : MonoBehaviour
         _waitingForAllPlants = false;
         _waitingAnalysisToSpawnLevel = false;
         CancelLevelTransition();
+        CancelRoomWait();
     }
 
     private IEnumerator DelayedCompleteLevelAndAdvance(int idx, int token)
@@ -519,6 +563,15 @@ public class GameFlowController : MonoBehaviour
         {
             StopCoroutine(_levelTransitionCoroutine);
             _levelTransitionCoroutine = null;
+        }
+    }
+
+    private void CancelRoomWait()
+    {
+        if (_roomWaitCoroutine != null)
+        {
+            StopCoroutine(_roomWaitCoroutine);
+            _roomWaitCoroutine = null;
         }
     }
 
